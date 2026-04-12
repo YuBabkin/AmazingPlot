@@ -4,7 +4,7 @@ import pandas as pd
 from amazing_plot import *
 
 
-def plot_for_adjustment(data):
+def test_multiplot(data):
 
     x_cols = ['r', 'epsilon', 'theta', 'r1']
     x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
@@ -14,16 +14,63 @@ def plot_for_adjustment(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(marker='.', markersize=3, alpha=0.4)
 
-    # print(' все данные, сплит по X ')
-    # v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='X')
-    # v_ot.decorate(x_tex, y_tex, legend=True, title=title)
-    # print(' все данные, сплит по Y ')
-    # v_ot.multiplot(x_cols, y_cols, labels=y_tex,split_ax='Y')
-    # v_ot.decorate(x_tex, y_tex, legend=True, title=title)
+    v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='Y')
+    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
 
-    for i, y in enumerate(y_cols):
-        v_ot.multiplot(x_cols, y, labels=y_tex[i])
-        v_ot.decorate(x_tex, y_tex[i], title=r'$\Delta X (R, \varepsilon, \theta)$')
+    # for i, y in enumerate(y_cols):
+    #     v_ot.multiplot(x_cols, y, labels=y_tex[i])
+    #     v_ot.decorate(x_tex, y_tex[i], title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
+
+
+
+def test_multiplot_by_group(data):
+
+    x_cols = ['r', 'epsilon', 'theta', 'r1']
+    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
+    # y_cols = ['dR', 'dEpsilon', 'dTheta', 'dR1']
+    # y_tex = [r'$\Delta R$', r'$\Delta\varepsilon$', r'$\Delta\theta$', r'$\Delta\dot R$']
+    y_cols = ['dR']
+    y_tex = [r'$\Delta R$']
+
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+
+    v_ot.multiplot_by_group(x_cols, y_cols, gr_col='nkp')
+
+    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
+
+
+
+
+def test_plot_discrete_colored(data):
+    print('Тест функции test_plot_discrete_colored')
+
+    x_cols = ['r', 'epsilon', 'theta', 'r1']
+    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
+    y_cols = ['dR']
+    y_tex = [r'$\Delta R$']
+
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+
+    v_ot.plot_discrete_colored(x_cols, y_cols, colored_param='nkp')
+    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция discrete $\Delta X (R, \varepsilon, \theta)$')
+
+
+def test_plot_continues_colored(data):
+    print('Тест функции test_plot_continues_colored')
+
+    x_cols = ['r', 'epsilon', 'theta', 'r1']
+    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
+    y_cols = ['dR']
+    y_tex = [r'$\Delta R$']
+
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+
+    v_ot.plot_continuous_colored(x_cols, y_cols, color_col='r')
+    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$')
+
 
 
 def simple_plot():
@@ -57,12 +104,20 @@ if __name__ == "__main__":
     print(data)
 
     set_style('white')
-    plot_for_adjustment(data)
+    test_multiplot(data)
+
+    test_multiplot_by_group(data)
+
+
+    test_plot_discrete_colored(data)
+
+    test_plot_continues_colored(data)
+
 
     set_style('dark_space')
     patcher = AmazingPatcher()
     patcher.apply()
-    plot_for_adjustment(data)
+    test_multiplot(data)
     patcher.restore()
 
 

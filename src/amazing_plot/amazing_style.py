@@ -37,9 +37,9 @@ colors_neon = [
 colors_aqua = [
     "#003D69",    # синий
     "#ff5b0f",    # оранжевый
-    "#0FCE0F",    # зеленый
-    "#eff300",    # красный
+    "#007600",    # зеленый
     "#8902ea",    # фиолетовый
+    "#eff300",    # красный
     "#ff0000",
     "#17becf",
     "#8c564b",    # коричневый
@@ -73,35 +73,37 @@ def set_style(theme):
     plt.rcParams.update(white_theme)
     plt.rcParams.update(ALL_THEMES[theme])
 
+COLOR_BLACK = "#000000"
+COLOR_GRAY  = "#808080"
 
 COLOR_WHITE = "#FFFFFF"
-COLOR_DARK = "#474747"
-COLOR_FACE = "#C6D4DF"
+COLOR_WHITE_THEME_DARK = "#474747"
+COLOR_WHITE_THEME_FACE = "#C6D4DF"
 white_theme = {
     'figure.figsize': FIG_SIZE,
 
     # Фон и области
-    'figure.facecolor': COLOR_FACE,      # цвет полей графика
+    'figure.facecolor': COLOR_WHITE_THEME_FACE,      # цвет полей графика
     'axes.facecolor': COLOR_WHITE,
     'axes.edgecolor': "#114044",
     'savefig.facecolor': COLOR_WHITE,
     'savefig.edgecolor': COLOR_WHITE,
 
     # Цвета осей и текста
-    'axes.labelcolor': COLOR_DARK,
+    'axes.labelcolor': COLOR_WHITE_THEME_DARK,
     'axes.titleweight': 'normal',
     'axes.titlesize': 'medium',
     'axes.labelsize': 'medium',
 
     # Сетка
     'axes.grid': True,
-    'grid.color': COLOR_DARK,
+    'grid.color': COLOR_WHITE_THEME_DARK,
     'grid.linestyle': '-',
     'grid.linewidth': 0.7,
     'grid.alpha': 0.3,
 
-    'xtick.color': COLOR_DARK,
-    'ytick.color': COLOR_DARK,
+    'xtick.color': COLOR_WHITE_THEME_DARK,
+    'ytick.color': COLOR_WHITE_THEME_DARK,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
     'xtick.major.size': 3.0,
@@ -113,13 +115,14 @@ white_theme = {
     # 'lines.marker': '+',
 
     # Цвета текста
-    'text.color': COLOR_DARK,                   #???? заголовок, тики, анотации, легенда... НАДО ЛИ?!!
+    'text.color': COLOR_WHITE_THEME_DARK,
     # --- параметры шрифтов
-    'font.family': 'sans-serif', #основное семейство – без засечек
-    'font.sans-serif': ['Arial', 'DejaVu Sans',      # приоритетный список шрифтов
-                        'Liberation Sans',
-                        'Bitstream Vera Sans',
-                        'sans-serif'],
+    # 'font.family': 'sans-serif', #основное семейство – без засечек  monospace
+    'font.family': 'monospace', #основное семейство – без засечек  monospace
+    # 'font.sans-serif': ['Arial', 'DejaVu Sans',      # приоритетный список шрифтов
+    #                     'Liberation Sans',
+    #                     'Bitstream Vera Sans',
+    #                     'sans-serif'],
     'legend.fontsize': 10,
     'axes.titlesize': 20,
     'axes.labelsize': 16,
@@ -131,8 +134,8 @@ white_theme = {
     'legend.framealpha': 0.75,
     'legend.facecolor': '#F0F0F0',
     'legend.edgecolor': '#BDBDBD',
-    'legend.fontsize': 'x-large', #'medium',
-    'legend.loc': 'best',
+    'legend.fontsize': 'large', #'medium',
+    'legend.loc': 'upper right',
 
     # Размеры шрифтов для снапшотов (context)
     'figure.autolayout': True,
@@ -143,28 +146,26 @@ white_theme = {
 }
 
 
-
-COLOR_WHITE = "#FFFFFF"
-COLOR_MEIN = "#D1E5F1"
-COLOR_LABEL = "#3D4E71"
-COLOR_TEXT = "#152838"
+COLOR_AQUA_THEME_MEIN = "#D1E5F1"
+COLOR_AQUA_THEME_LABEL = "#3D4E71"
+COLOR_AQUA_THEME_TEXT = "#152838"
 aqua_theme = {
     # Фон и области
     'figure.facecolor': COLOR_WHITE,
-    'axes.facecolor': COLOR_MEIN,
+    'axes.facecolor': COLOR_AQUA_THEME_MEIN,
     'axes.edgecolor': COLOR_WHITE,
     'savefig.facecolor': "#FFFFFF",
     'savefig.edgecolor': "#828282",    #????????
 
     # Цвета осей и текста
-    'axes.labelcolor': COLOR_LABEL,
+    'axes.labelcolor': COLOR_AQUA_THEME_LABEL,
     'axes.titleweight': 'normal',
     'axes.titlesize': 'medium',
     'axes.labelsize': 'medium',
 
     # отметки на осях
-    'xtick.color': COLOR_LABEL,
-    'ytick.color': COLOR_LABEL,
+    'xtick.color': COLOR_AQUA_THEME_LABEL,
+    'ytick.color': COLOR_AQUA_THEME_LABEL,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
     'xtick.major.size': 0.0,
@@ -173,7 +174,7 @@ aqua_theme = {
     # Сетка
     'grid.color': COLOR_WHITE,
 
-    'text.color': COLOR_TEXT,                   #???? заголовок, тики, анотации, легенда... НАДО ЛИ?!!
+    'text.color': COLOR_AQUA_THEME_TEXT,                   #???? заголовок, тики, анотации, легенда... НАДО ЛИ?!!
     # --- параметры шрифтов
 
     'legend.facecolor': COLOR_WHITE,
@@ -183,30 +184,29 @@ aqua_theme = {
 }
 
 
-COLOR_WHITE = "#FFFFFF"
-COLOR_MEIN = "#F5DCDC"
-COLOR_LABEL = "#713D3D"
-COLOR_TEXT = "#152838"
+COLOR_RED_THEME_MEIN = "#F5DCDC"
+COLOR_RED_THEME_LABEL = "#713D3D"
+COLOR_RED_THEME_TEXT = "#152838"
 red_theme = {
     # близнец аквастайла, изменён только основной цвет
     # Фон и области
     'figure.facecolor': COLOR_WHITE,
-    'axes.facecolor': COLOR_MEIN,
+    'axes.facecolor': COLOR_RED_THEME_MEIN,
     'axes.edgecolor': COLOR_WHITE,
     'savefig.facecolor': "#FFFFFF",
     'savefig.edgecolor': "#828282",
 
     # Цвета осей и текста
-    'axes.labelcolor': COLOR_LABEL,
+    'axes.labelcolor': COLOR_RED_THEME_LABEL,
 
-    'xtick.color': COLOR_LABEL,
-    'ytick.color': COLOR_LABEL,
+    'xtick.color': COLOR_RED_THEME_LABEL,
+    'ytick.color': COLOR_RED_THEME_LABEL,
 
     # Сетка
     'axes.grid': True,
     'grid.color': COLOR_WHITE,
 
-    'text.color': COLOR_TEXT,
+    'text.color': COLOR_RED_THEME_TEXT,
     # --- параметры шрифтов
 
     # Легенда
@@ -217,28 +217,30 @@ red_theme = {
 }
 
 
-COLOR_WHITE = "#DED5FE"
-COLOR_VIOLET = "#CECEFE"
-COLOR_DARK_VIOLET = "#8282B9"
-COLOR_DARK = '#1E1E2F'
+COLOR_SPACE_THEME_WHITE = "#DED5FE"
+COLOR_SPACE_THEME_VIOLET = "#CECEFE"
+COLOR_SPACE_THEME_DARK_VIOLET = "#8282B9"
+COLOR_SPACE_THEME_DARK = '#1E1E2F'
 dark_space_theme = {
     # Фон и области
-    'figure.facecolor': COLOR_DARK,
-    'axes.facecolor': COLOR_DARK,
-    'axes.edgecolor': COLOR_DARK,
+    'figure.facecolor': COLOR_SPACE_THEME_DARK,
+    'axes.facecolor': COLOR_SPACE_THEME_DARK,
+    'axes.edgecolor': COLOR_SPACE_THEME_DARK,
     'savefig.facecolor': '#1E1E2F',
     'savefig.edgecolor': '#1E1E2F',
 
     # Цвета осей и текста
-    'axes.labelcolor': COLOR_VIOLET,
+    'axes.labelcolor': COLOR_SPACE_THEME_DARK_VIOLET,
 
-    'xtick.color': COLOR_DARK,
-    'ytick.color': COLOR_DARK,
+    'xtick.color': COLOR_SPACE_THEME_DARK,
+    'ytick.color': COLOR_SPACE_THEME_DARK,
 
     # Сетка добавлена
-    'grid.color': COLOR_DARK_VIOLET,
-    'xtick.color': COLOR_DARK_VIOLET,
-    'ytick.color': COLOR_DARK_VIOLET,
+    'grid.color': COLOR_SPACE_THEME_DARK_VIOLET,
+    'xtick.color': COLOR_SPACE_THEME_DARK_VIOLET,
+    'ytick.color': COLOR_SPACE_THEME_DARK_VIOLET,
+
+    'text.color': COLOR_SPACE_THEME_VIOLET,
 
     'font.family': 'monospace',
     # 'font.family': 'serif',
@@ -256,13 +258,8 @@ dark_space_theme = {
     }
 
 
-COLOR_WHITE = "#FFFFFF"
-COLOR_BLACK = "#000000"
-COLOR_GRAY  = "#808080"
-COLOR_FACE  = "#F0F0F0"   # светло-серый фон полей
-
 contrast_theme = {
-    'figure.facecolor': COLOR_FACE,
+    'figure.facecolor': COLOR_WHITE,
     'axes.facecolor': COLOR_WHITE,
     'axes.edgecolor': COLOR_BLACK,
     'savefig.facecolor': COLOR_WHITE,

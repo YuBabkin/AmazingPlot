@@ -62,13 +62,12 @@ class AmazingPatcher:
 
 
 def pplot(*args, **kwargs):
-    ''' Тот же plot(), с теми же интерфейсам, но рисуемые графики
+    """ Тот же plot(), с теми же интерфейсам, но рисуемые графики
         подсвечиваются как на неоновой вывеске в баре.
 
     Косяки:
         * не использовать аргумент "ms"!!!
-        * label и legend() работают неверно, не использовать!!!
-    '''
+    """
     ax = plt.gca()
     line, = ax.plot(*args, **kwargs)
 
@@ -77,6 +76,8 @@ def pplot(*args, **kwargs):
     linewidth  = line.get_linewidth()
     marker     = line.get_marker()
     markersize = line.get_markersize()
+
+    kwargs.pop('label', None)
 
     # Сформировать копии kwargs для двух слоев свечения
     kwargs1 = dict(kwargs)
