@@ -89,7 +89,7 @@ def pplot(*args, **kwargs):
     kwargs1['alpha'] = GLOW_LAYER_1_ALPHA
     kwargs1['marker'] = marker
     # kwargs1['markersize'] = markersize + 1.2*GLOW_LAYER_1_WIDTH_MULTIPLIER
-    kwargs1['ms'] = markersize + 1.2*GLOW_LAYER_1_WIDTH_MULTIPLIER
+    kwargs1['markersize'] = markersize + 1.2*GLOW_LAYER_1_WIDTH_MULTIPLIER
 
     kwargs2['linestyle'] = linestyle
     kwargs2['linewidth'] = linewidth + GLOW_LAYER_2_WIDTH_MULTIPLIER
@@ -97,7 +97,7 @@ def pplot(*args, **kwargs):
     kwargs2['alpha'] = GLOW_LAYER_2_ALPHA
     kwargs2['marker'] = marker
     # kwargs2['markersize'] = markersize + 1.2*GLOW_LAYER_2_WIDTH_MULTIPLIER
-    kwargs2['ms'] = markersize + 1.2*GLOW_LAYER_2_WIDTH_MULTIPLIER
+    kwargs2['markersize'] = markersize + 1.2*GLOW_LAYER_2_WIDTH_MULTIPLIER
 
     ax.plot(*args, **kwargs1)
     ax.plot(*args, **kwargs2)

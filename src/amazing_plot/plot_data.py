@@ -165,7 +165,7 @@ class VisualiserBigData:
         self.data = data
         self.style = {
             'marker': DEFAULT_MARKER,
-            'ms': DEFAULT_MARKER_SIZE,
+            'markersize': DEFAULT_MARKER_SIZE,
             'linestyle': DEFAULT_LINESTYLE,
             'alpha': DEFAULT_ALPHA
             }

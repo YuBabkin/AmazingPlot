@@ -11,8 +11,8 @@ def plot_for_adjustment(data):
     y_cols = ['dR', 'dEpsilon', 'dTheta', 'dR1']
     y_tex = [r'$\Delta R$', r'$\Delta\varepsilon$', r'$\Delta\theta$', r'$\Delta\dot R$']
 
-    v_ot = VisualiserBigData(data_ot)
-    # v_ot.set_style(marker='+', ms=8, alpha=0.4)
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
 
     # print(' все данные, сплит по X ')
     # v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='X')
@@ -23,34 +23,15 @@ def plot_for_adjustment(data):
 
     for i, y in enumerate(y_cols):
         v_ot.multiplot(x_cols, y, labels=y_tex[i])
-        v_ot.decorate(x_tex, y_tex[i], title=r'$\Delta X (\R, \varepsion, \theta$')
+        v_ot.decorate(x_tex, y_tex[i], title=r'$\Delta X (R, \varepsilon, \theta)$')
 
 
-
-
-
-if __name__ == "__main__":
-
-    # применение стиля
-    # set_white_style()
-    # set_aqua_style()
-    set_dark_style()
-    # set_gray_style()
-    # set_contrast_style()
-
-
-
-    data = pd.read_csv('data/data.csv')
-    plot_for_adjustment(data)
-
-
-    # Пример графика для теста
-
+def simple_plot():
     x = np.linspace(0, 3, 20)
     y = np.sin(x)
 
-    with use_amazing_plot():
-        plt.scatter(x, y, color='orange', s=1)
+
+    plt.scatter(x, y, color='orange', s=1)
 
     patcher = AmazingPatcher()
     patcher.apply()
@@ -68,3 +49,21 @@ if __name__ == "__main__":
     plt.grid(True)
     plt.show()
 
+
+
+if __name__ == "__main__":
+
+    data = pd.read_csv('data/data.csv', sep=';')
+    print(data)
+
+    set_style('white')
+    plot_for_adjustment(data)
+
+    set_style('dark_space')
+    patcher = AmazingPatcher()
+    patcher.apply()
+    plot_for_adjustment(data)
+    patcher.restore()
+
+
+    simple_plot()
