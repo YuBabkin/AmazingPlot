@@ -99,7 +99,7 @@ white_theme = {
     'axes.grid': True,
     'grid.color': COLOR_WHITE_THEME_DARK,
     'grid.linestyle': '-',
-    'grid.linewidth': 0.7,
+    'grid.linewidth': 2.0,
     'grid.alpha': 0.3,
 
     'xtick.color': COLOR_WHITE_THEME_DARK,
@@ -131,7 +131,7 @@ white_theme = {
 
     # Легенда
     'legend.frameon': True,
-    'legend.framealpha': 0.75,
+    'legend.framealpha': 0.55,
     'legend.facecolor': '#F0F0F0',
     'legend.edgecolor': '#BDBDBD',
     'legend.fontsize': 'large', #'medium',

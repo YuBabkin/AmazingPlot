@@ -66,10 +66,25 @@ def test_plot_continues_colored(data):
     y_tex = [r'$\Delta R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+    v_ot.set_style(marker='+', linestyle='None', markersize=3, alpha=0.4)
 
-    v_ot.plot_continuous_colored(x_cols, y_cols, color_col='r')
+    v_ot.plot_continuous_colored(x_cols, y_cols, color_col='r1')
     v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$')
+
+def test_scatter(data):
+    print('Тест функции test_scatter_colored')
+
+    x_cols = ['r', 'epsilon', 'theta', 'r1']
+    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
+    y_cols = 'dR'
+    y_tex = [r'$\Delta R$']
+
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(marker='+', linestyle='None', markersize=10, alpha=0.4)
+
+    v_ot.scatter_colored(x_cols, y_cols, colored_col='r1')
+    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$')
+
 
 
 
@@ -103,22 +118,23 @@ if __name__ == "__main__":
     data = pd.read_csv('data/data.csv', sep=';')
     print(data)
 
-    set_style('white')
-    test_multiplot(data)
+    set_style('aqua')
+    # test_multiplot(data)
 
-    test_multiplot_by_group(data)
-
-
-    test_plot_discrete_colored(data)
-
-    test_plot_continues_colored(data)
+    # test_multiplot_by_group(data)
 
 
-    set_style('dark_space')
-    patcher = AmazingPatcher()
-    patcher.apply()
-    test_multiplot(data)
-    patcher.restore()
+    # test_plot_discrete_colored(data)
+
+    # test_plot_continues_colored(data)
+
+    test_scatter(data)
+
+    # set_style('dark_space')
+    # patcher = AmazingPatcher()
+    # patcher.apply()
+    # test_multiplot(data)
+    # patcher.restore()
 
 
-    simple_plot()
+    # simple_plot()

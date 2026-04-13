@@ -169,53 +169,56 @@ class VisualiserBigData:
             'linestyle': DEFAULT_LINESTYLE,
             'alpha': DEFAULT_ALPHA
             }
-        self.shared_ax = 'X'
+
+        # по какой оси группируем данные
+        self.shared_ax = 'Y'
 
     def set_style(self, **kwargs):
         self.style.update(**kwargs)
 
 
-    def plot(self, x: str, y: str, label=None, **kwargs):
-        """ отрисовка одного набора данных
+    def plot(self, x_col: str, y_cols: Union[str, List[str]], labels=None, **kwargs):
+        """ отрисовка данных на одном графике
 
         Args:
-            x (str): _description_
-            y (str): _description_
+            x_col (str): _description_
+            y_cols (str): _description_
             label (_type_, optional): _description_. Defaults to None.
         """
         # style = {self.style, **kwargs}
         style = self.style | kwargs
 
-        if not isinstance(x, list):
-            x = [x]
-        if not isinstance(y, list):
-            y = [y]
-        if label is None:
-            label = [None] * len(y)
+        # сделать проверку размера labels
+        # сделать проверку, что x_col не список
+
+        if not isinstance(y_cols, list):
+            y_cols = [y_cols]
+        if labels is None:
+            labels = [None] * len(y_cols)
 
         # для ленивого декоратора
-        self.names_col_x = x
-        self.names_col_y = y
+        self.names_col_x = x_col
+        self.names_col_y = y_cols
 
-        for i, _y in enumerate(y):
-            plt.plot(self.data[x], self.data[_y], label=label[i], **style)
+        for label, _y in zip(labels, y_cols):
+            plt.plot(self.data[x_col], self.data[_y], label=label, **style)
 
 
-    def multiplot(self, x, y, labels = None, split_ax=None, **kwargs):
+    def multiplot(self, x_cols, y_cols, labels = None, split_ax=None, **kwargs):
         """ Отрисовка нескольких наборов данных по некольким осям
 
         Args:
-            x (str): _description_
-            y (str_): _description_
-            share (bool, optional): _description_. Defaults to True.
+            x (_type_): _description_
+            y (_type_): _description_
             labels (_type_, optional): _description_. Defaults to None.
+            split_ax (_type_, optional): _description_. По какой оси группировать данные. По умолчанию X.
         """
         style = self.style | kwargs
         # входящие аргументы должны быть/стать списками
-        if not isinstance(x, list):
-            x = [x]
-        if not isinstance(y, list):
-            y = [y]
+        if not isinstance(x_cols, list):
+            x_cols = [x_cols]
+        if not isinstance(y_cols, list):
+            y_cols = [y_cols]
 
         # определить по какой оси надо группировать данные. Если по x и по y много
         # данных, то группируем по Y
@@ -224,46 +227,38 @@ class VisualiserBigData:
         elif split_ax == 'Y':
             self.shared_ax = 'Y'
         else: # определяем "автоматически"
-            if len(x) > 1:
+            if len(x_cols) > 1:
                 self.shared_ax = 'Y'
             else:
                 self.shared_ax = 'X'
 
         # для ленивого декоратора
-        self.names_col_x = x
-        self.names_col_y = y
+        self.names_col_x = x_cols
+        self.names_col_y = y_cols
 
         #TODO проверить размерность labels
 
         # размерность подписей графиков
         if self.shared_ax == 'X':
             if labels is None:
-                labels = x
+                labels = x_cols
         else:
             if labels is None:
-                labels = y
+                labels = y_cols
 
         if self.shared_ax == 'X':
-            for i, _x in enumerate(x):
-                for j, _y in enumerate(y):
-                    plt.subplot(*SIZE_SUBPLOT[len(y)], j+1)
+            for i, _x in enumerate(x_cols):
+                for j, _y in enumerate(y_cols):
+                    plt.subplot(*SIZE_SUBPLOT[len(y_cols)], j+1)
                     plt.plot(self.data[_x], self.data[_y], label=labels[i], **style)
 
         else:
-            for i, _x in enumerate(x):
-                for j, _y in enumerate(y):
-                    plt.subplot(*SIZE_SUBPLOT[len(x)], i+1)
+            for i, _x in enumerate(x_cols):
+                for j, _y in enumerate(y_cols):
+                    plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i+1)
                     plt.plot(self.data[_x], self.data[_y], label=labels[j], **style)
 
-        # как сделать масштаб одинаковым по всем графикам
-        fig = plt.gcf()
-        axes = fig.get_axes()
-        if self.shared_ax == 'X':
-            for ax in axes:
-                ax.sharex(axes[0])
-        else:
-            for ax in axes:
-                ax.sharey(axes[1])
+        self._synchronize_axes_scales()
 
 
     def multiplot_by_group(self,
@@ -332,17 +327,11 @@ class VisualiserBigData:
                         plt.subplot(*SIZE_SUBPLOT[len(x_col)], i+1)
                         plt.plot(df[_x], df[_y], **style)
 
-        # как сделать масштаб одинаковым по всем графикам
-        fig = plt.gcf()
-        axes = fig.get_axes()
-        if self.shared_ax == 'X':
-            for ax in axes:
-                ax.sharex(axes[0])
-        else:
-            for ax in axes:
-                ax.sharey(axes[1])
+        self._synchronize_axes_scales()
 
         # Добавляем общую легенду, если есть группы
+        fig = plt.gcf()
+        axes = fig.get_axes()
         if len(groups) > 0:
             # Берём handles и labels из первого подграфика
             handles, labels = axes[0].get_legend_handles_labels()
@@ -355,6 +344,31 @@ class VisualiserBigData:
         # cmap = plt.cm.get_cmap('tab20b')
         return cmap(np.linspace(0, 1, n))
 
+    def scatter_colored(self, x_cols: str, y_col: str, colored_col: str, **kwargs):
+        """_summary_
+
+        Args:
+            x_col (str): _description_
+            y_col (str): _description_
+            colored_param (str): _description_
+        """
+        style = self.style | kwargs
+        style.pop('markersize', None)
+
+        if not isinstance(x_cols, list):
+            x_cols = [x_cols]
+
+        self.shared_ax = 'Y'
+        self.names_col_x = x_cols
+        self.names_col_y = [y_col]
+
+        for i, _x in enumerate(x_cols):
+            print(i, _x)
+            plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i+1)
+            plt.scatter(self.data[_x], self.data[y_col], c=self.data[colored_col], cmap='viridis', **style)
+
+        plt.colorbar(label='Значение показателя')
+
 
     def plot_discrete_colored(self, x_col: str, y_col: str, colored_param: str, **kwargs):
         """ Двухмерные графики с раскраской по дискретным значениям третьего столбца.
@@ -366,6 +380,7 @@ class VisualiserBigData:
                                   количество (разнообразие) значений должно быть конечно.
             **kwargs: аргументы внешнего вида графика для mpl.plot()
         """
+        style = self.style | kwargs
         unique_values = self.data[colored_param].unique()
         colors = self._get_discrete_colors(len(unique_values))
 
@@ -376,7 +391,7 @@ class VisualiserBigData:
             plt.plot(data_subset[x_col], data_subset[y_col],
                      color=colors[num],
                      label=f'{colored_param} = {val}',
-                     **kwargs)
+                     **style)
         plt.legend()
 
     def plot_continuous_colored(self,
@@ -394,6 +409,8 @@ class VisualiserBigData:
             bins (int): количество отрезков подкраски
             **kwargs: аргументы внешнего вида графика для mpl.plot()
         """
+        style = self.style | kwargs
+
         cmap = plt.cm.get_cmap('cool')   #RdBu
         colors = cmap(np.linspace(0, 1, bins))
 
@@ -417,21 +434,12 @@ class VisualiserBigData:
                 data_subset = self.data[filt]
                 if data_subset.empty:
                     continue
-                plt.plot(data_subset[_x], data_subset[y_col], '.',
+                plt.plot(data_subset[_x], data_subset[y_col],
                          color=colors[num],
                          label=f'{color_col}: {lim_begin:.3f} - {lim_end:.3f}',
-                         **kwargs)
+                         **style)
 
-        # как сделать масштаб одинаковым по всем графикам
         self._synchronize_axes_scales()
-        # fig = plt.gcf()
-        # axes = fig.get_axes()
-        # if self.shared_ax == 'X':
-        #     for ax in axes:
-        #         ax.sharex(axes[0])
-        # else:
-        #     for ax in axes:
-        #         ax.sharey(axes[1])
 
 
     def decorate(self, x_labels: list = None, y_labels: list = None,
@@ -446,7 +454,8 @@ class VisualiserBigData:
         легенда, сетка и возможность сохранения в файл.
         """
         fig = plt.gcf()
-        axes = fig.get_axes()
+        # axes_ = fig.get_axes()
+        axes = [ax for ax in plt.gcf().get_axes() if not hasattr(ax, '_colorbar')]
 
         if x_labels is None:
             x_labels = self.names_col_x
@@ -475,7 +484,8 @@ class VisualiserBigData:
             ax.set_ylabel(y_labels[i])
             ax.grid(grid)
             if legend:
-                ax.legend(loc='best')
+                # ax.legend(loc='best')
+                ax.legend()
 
         if isinstance(title, list):
             for i in range(len(axes)):
@@ -497,7 +507,8 @@ class VisualiserBigData:
         """ Синхронизировать масштаб по единой оси для нескольких графиков
         """
         fig = plt.gcf()
-        axes = fig.get_axes()
+        # axes = fig.get_axes()
+        axes = [ax for ax in plt.gcf().get_axes() if not hasattr(ax, '_colorbar')]
         if self.shared_ax == 'X':
             for ax in axes:
                 ax.sharex(axes[0])
