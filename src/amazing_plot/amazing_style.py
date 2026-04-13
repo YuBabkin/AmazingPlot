@@ -92,8 +92,8 @@ white_theme = {
     # Цвета осей и текста
     'axes.labelcolor': COLOR_WHITE_THEME_DARK,
     'axes.titleweight': 'normal',
-    'axes.titlesize': 'medium',
-    'axes.labelsize': 'medium',
+    'axes.titlesize': 'normal',
+    'axes.labelsize': 'normal',
 
     # Сетка
     'axes.grid': True,
@@ -112,22 +112,26 @@ white_theme = {
     # Линии графиков
     'lines.linewidth': 1,
     'lines.markersize': 7,
-    # 'lines.marker': '+',
+    'lines.marker': '+',
 
     # Цвета текста
     'text.color': COLOR_WHITE_THEME_DARK,
     # --- параметры шрифтов
     # 'font.family': 'sans-serif', #основное семейство – без засечек  monospace
-    'font.family': 'monospace', #основное семейство – без засечек  monospace
+    # 'font.family': 'monospace', #основное семейство – без засечек  monospace
     # 'font.sans-serif': ['Arial', 'DejaVu Sans',      # приоритетный список шрифтов
     #                     'Liberation Sans',
     #                     'Bitstream Vera Sans',
     #                     'sans-serif'],
+    'font.family': 'sans-serif',
+    'font.sans-serif': ['Roboto', 'Arial', 'DejaVu Sans'],
+
     'legend.fontsize': 10,
-    'axes.titlesize': 20,
-    'axes.labelsize': 16,
-    'xtick.labelsize': 14,
-    'ytick.labelsize': 14,
+    'figure.titlesize': 'large',
+    'axes.titlesize': 'large',
+    'axes.labelsize': 'large',
+    'xtick.labelsize': 'large',
+    'ytick.labelsize': 'large',
 
     # Легенда
     'legend.frameon': True,
@@ -231,9 +235,14 @@ dark_space_theme = {
 
     # Цвета осей и текста
     'axes.labelcolor': COLOR_SPACE_THEME_DARK_VIOLET,
-
     'xtick.color': COLOR_SPACE_THEME_DARK,
     'ytick.color': COLOR_SPACE_THEME_DARK,
+    'grid.linewidth': 1.0,
+
+    # Линии графиков
+    'lines.linewidth': 1,
+    'lines.markersize': 7,
+    'lines.marker': '.',
 
     # Сетка добавлена
     'grid.color': COLOR_SPACE_THEME_DARK_VIOLET,
@@ -249,10 +258,20 @@ dark_space_theme = {
     'font.monospace': ['DejaVu Sans Mono', 'Ubuntu Mono', 'Fira Mono', 'JetBrains Mono', 'PT Mono'],
 
     # Легенда
-    'legend.frameon': False,
-    'legend.facecolor': 'none',
-    'legend.edgecolor': 'none',
-    'legend.fontsize': 'x-large', #'medium',
+    # 'legend.frameon': False,
+    # 'legend.facecolor': 'none',
+    # 'legend.edgecolor': 'none',
+    # 'legend.fontsize': 'x-large', #'medium',
+
+    # Легенда
+    'legend.frameon': True,
+    'legend.framealpha': 0.07,
+    'legend.facecolor': COLOR_WHITE,
+    'legend.edgecolor': COLOR_WHITE,
+    'legend.fontsize': 'large', #'medium',
+    'legend.loc': 'upper right',
+
+
 
     'axes.prop_cycle': cycler('color', colors_neon)
     }

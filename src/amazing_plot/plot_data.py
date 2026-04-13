@@ -448,7 +448,7 @@ class VisualiserBigData:
                  grid: bool = True,
                  show: bool = True,
                  file_name: str = None,
-                 close: bool = False ):
+                 close: bool = False, **kwargs ):
         """
         Оформление графика для нескольких зависимостей — подписи осей, заголовка,
         легенда, сетка и возможность сохранения в файл.
@@ -496,7 +496,7 @@ class VisualiserBigData:
         self._synchronize_axes_scales()
 
         if file_name:
-            plt.savefig(file_name)
+            plt.savefig(file_name, **kwargs)
         if show:
             plt.show()
         if close:
@@ -514,7 +514,7 @@ class VisualiserBigData:
                 ax.sharex(axes[0])
         else:
             for ax in axes:
-                ax.sharey(axes[1])
+                ax.sharey(axes[0])
 
 
 def decorate_plot(xlabel: str = None,

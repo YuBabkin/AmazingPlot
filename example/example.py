@@ -3,6 +3,8 @@ import pandas as pd
 
 from amazing_plot import *
 
+FIG_SIZE = [8, 5]
+
 
 def test_multiplot(data):
 
@@ -12,10 +14,13 @@ def test_multiplot(data):
     y_tex = [r'$\Delta R$', r'$\Delta\varepsilon$', r'$\Delta\theta$', r'$\Delta\dot R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+    v_ot.set_style(markersize=3, alpha=0.4)
 
     v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='Y')
-    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
+    v_ot.decorate(x_tex, y_tex, legend=True,
+                  title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
+                  file_name='img/multiplot.png',
+                  bbox_inches='tight')
 
     # for i, y in enumerate(y_cols):
     #     v_ot.multiplot(x_cols, y, labels=y_tex[i])
@@ -33,13 +38,14 @@ def test_multiplot_by_group(data):
     y_tex = [r'$\Delta R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+    v_ot.set_style(markersize=8, alpha=0.4)
 
     v_ot.multiplot_by_group(x_cols, y_cols, gr_col='nkp')
 
-    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
-
-
+    v_ot.decorate(x_tex, y_tex, legend=True,
+                  title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
+                  file_name='img/multiplot_by_proup.png',
+                  bbox_inches='tight')
 
 
 def test_plot_discrete_colored(data):
@@ -51,10 +57,13 @@ def test_plot_discrete_colored(data):
     y_tex = [r'$\Delta R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='.', markersize=3, alpha=0.4)
+    v_ot.set_style(markersize=8, alpha=0.4)
 
     v_ot.plot_discrete_colored(x_cols, y_cols, colored_param='nkp')
-    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция discrete $\Delta X (R, \varepsilon, \theta)$')
+    v_ot.decorate(x_tex, y_tex, legend=True,
+                  title=r'Функция discrete $\Delta X (R, \varepsilon, \theta)$',
+                  file_name='img/multiplot_discrete.png',
+                  bbox_inches='tight')
 
 
 def test_plot_continues_colored(data):
@@ -66,10 +75,13 @@ def test_plot_continues_colored(data):
     y_tex = [r'$\Delta R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='+', linestyle='None', markersize=3, alpha=0.4)
+    v_ot.set_style(marker='+', linestyle='None', markersize=8, alpha=0.4)
 
     v_ot.plot_continuous_colored(x_cols, y_cols, color_col='r1')
-    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$')
+    v_ot.decorate(x_tex, y_tex, legend=True,
+                  title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$',
+                  file_name='img/multiplot_continue.png',
+                  bbox_inches='tight')
 
 def test_scatter(data):
     print('Тест функции test_scatter_colored')
@@ -80,11 +92,13 @@ def test_scatter(data):
     y_tex = [r'$\Delta R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='+', linestyle='None', markersize=10, alpha=0.4)
+    v_ot.set_style(linestyle='None', markersize=8, alpha=0.6)
 
     v_ot.scatter_colored(x_cols, y_cols, colored_col='r1')
-    v_ot.decorate(x_tex, y_tex, legend=True, title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$')
-
+    v_ot.decorate(x_tex, y_tex, legend=True,
+                  title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$',
+                  file_name='img/plotdata_scatter.png',
+                  bbox_inches='tight')
 
 
 
@@ -119,22 +133,24 @@ if __name__ == "__main__":
     print(data)
 
     set_style('aqua')
-    # test_multiplot(data)
+    plt.rcParams['figure.figsize'] = [12, 8]
+    test_multiplot(data)
 
-    # test_multiplot_by_group(data)
+    test_multiplot_by_group(data)
 
 
-    # test_plot_discrete_colored(data)
+    test_plot_discrete_colored(data)
 
-    # test_plot_continues_colored(data)
+    test_plot_continues_colored(data)
 
     test_scatter(data)
 
-    # set_style('dark_space')
-    # patcher = AmazingPatcher()
-    # patcher.apply()
-    # test_multiplot(data)
-    # patcher.restore()
+    set_style('dark_space')
+    plt.rcParams['figure.figsize'] = [12, 8]
+    patcher = AmazingPatcher()
+    patcher.apply()
+    test_multiplot(data)
+    patcher.restore()
 
 
-    # simple_plot()
+    simple_plot()
