@@ -44,7 +44,7 @@ def test_multiplot_by_group(data):
 
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
-                  file_name='img/multiplot_by_proup.png',
+                  file_name='img/multiplot_by_group.png',
                   bbox_inches='tight')
 
 

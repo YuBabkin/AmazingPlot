@@ -46,7 +46,7 @@ colors_aqua = [
     "#e377c2",    # розовый
     "#698477"     # желто-зеленый
     ]
-colors_red = [
+colors_mars = [
     "#a70000",    # оранжевый
     "#0071C1",    # синий
     "#0FCE0F",    # зеленый
@@ -64,6 +64,9 @@ colors_gray = [
     "#808080"
     ]
 
+
+def set_plt_params(**kwargs):
+    plt.rcParams.update(**kwargs)
 
 def set_style(theme):
 
@@ -92,8 +95,8 @@ white_theme = {
     # Цвета осей и текста
     'axes.labelcolor': COLOR_WHITE_THEME_DARK,
     'axes.titleweight': 'normal',
-    'axes.titlesize': 'normal',
-    'axes.labelsize': 'normal',
+    'axes.titlesize': 'xx-large',
+    'axes.labelsize': 'large',
 
     # Сетка
     'axes.grid': True,
@@ -118,18 +121,17 @@ white_theme = {
     'text.color': COLOR_WHITE_THEME_DARK,
     # --- параметры шрифтов
     # 'font.family': 'sans-serif', #основное семейство – без засечек  monospace
-    # 'font.family': 'monospace', #основное семейство – без засечек  monospace
-    # 'font.sans-serif': ['Arial', 'DejaVu Sans',      # приоритетный список шрифтов
-    #                     'Liberation Sans',
-    #                     'Bitstream Vera Sans',
-    #                     'sans-serif'],
-    'font.family': 'sans-serif',
+    'font.family': 'monospace', #основное семейство – без засечек  monospace
+    'font.sans-serif': ['Arial', 'DejaVu Sans',      # приоритетный список шрифтов
+                        'Liberation Sans',
+                        'Bitstream Vera Sans',
+                        'sans-serif'],
+    # 'font.family': 'sans-serif',
+
     'font.sans-serif': ['Roboto', 'Arial', 'DejaVu Sans'],
 
     'legend.fontsize': 10,
-    'figure.titlesize': 'large',
-    'axes.titlesize': 'large',
-    'axes.labelsize': 'large',
+    'figure.titlesize': 'xx-large',
     'xtick.labelsize': 'large',
     'ytick.labelsize': 'large',
 
@@ -164,8 +166,8 @@ aqua_theme = {
     # Цвета осей и текста
     'axes.labelcolor': COLOR_AQUA_THEME_LABEL,
     'axes.titleweight': 'normal',
-    'axes.titlesize': 'medium',
-    'axes.labelsize': 'medium',
+    'axes.titlesize': 'x-large',
+    'axes.labelsize': 'x-large',
 
     # отметки на осях
     'xtick.color': COLOR_AQUA_THEME_LABEL,
@@ -174,6 +176,11 @@ aqua_theme = {
     'ytick.direction': 'in',
     'xtick.major.size': 0.0,
     'ytick.major.size': 0.0,
+
+    # Размеры шрифтов
+    'xtick.labelsize': 'large',
+    'ytick.labelsize': 'large',
+    'legend.fontsize': 'large',
 
     # Сетка
     'grid.color': COLOR_WHITE,
@@ -191,7 +198,7 @@ aqua_theme = {
 COLOR_RED_THEME_MEIN = "#F5DCDC"
 COLOR_RED_THEME_LABEL = "#713D3D"
 COLOR_RED_THEME_TEXT = "#152838"
-red_theme = {
+mars_theme = {
     # близнец аквастайла, изменён только основной цвет
     # Фон и области
     'figure.facecolor': COLOR_WHITE,
@@ -217,7 +224,7 @@ red_theme = {
     'legend.facecolor': COLOR_WHITE,
     'legend.edgecolor': COLOR_WHITE,
 
-    'axes.prop_cycle': cycler('color', colors_red)
+    'axes.prop_cycle': cycler('color', colors_mars)
 }
 
 
@@ -271,8 +278,6 @@ dark_space_theme = {
     'legend.fontsize': 'large', #'medium',
     'legend.loc': 'upper right',
 
-
-
     'axes.prop_cycle': cycler('color', colors_neon)
     }
 
@@ -294,7 +299,6 @@ contrast_theme = {
     'text.color': COLOR_BLACK,
     'legend.facecolor': COLOR_WHITE,
     'legend.edgecolor': COLOR_GRAY,
-
     'axes.prop_cycle': cycler('color', colors_gray)
 }
 
@@ -302,6 +306,7 @@ contrast_theme = {
 ALL_THEMES = {
     "white": white_theme,
     "aqua": aqua_theme,
+    "mars": mars_theme,
     "dark_space": dark_space_theme,
     "contrast": contrast_theme
 }

@@ -15,11 +15,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 from cycler import cycler
 
+#TODO разные константы для маркеров и линий!
+
 # Константы для эффекта свечения
 GLOW_LAYER_1_ALPHA = 0.10
 GLOW_LAYER_2_ALPHA = 0.4
-GLOW_LAYER_1_WIDTH_MULTIPLIER = 15
-GLOW_LAYER_2_WIDTH_MULTIPLIER = 5
+GLOW_LAYER_1_WIDTH_MULTIPLIER = 7
+GLOW_LAYER_2_WIDTH_MULTIPLIER = 2
 
 FIG_SIZE = (20, 14)
 
@@ -30,13 +32,15 @@ FIG_SIZE = (20, 14)
 #     plt.plot([1, 2, 3], [1, 4, 9])
 #     plt.show()
 @contextmanager
-def use_amazing_plot():
+def use_amazing_plot(doit=True):
     """Контекстный менеджер для использования кастомного plot."""
     original_plot = plt.plot
     original_scatter = plt.scatter
 
-    plt.plot = pplot
-    plt.scatter = pscatter
+    if doit:
+        plt.plot = pplot
+        plt.scatter = pscatter
+
     try:
         yield
     finally:
