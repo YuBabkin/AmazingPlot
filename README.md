@@ -65,12 +65,12 @@ set_style('dark_space')    # темная тема
 set_style('vacuum')        # чистый лист
 ```
 
-![white](img/demo_theme_white.png)
-![aqua](img/demo_theme_aqua.png)
-![mars](img/demo_theme_mars.png)
-![dark_space](img/demo_theme_dark_space.png)
-![contrast](img/demo_theme_contrast.png)
-![vacuum](img/demo_theme_vacuum.png)
+![white](img/theme_white.png)
+![aqua](img/theme_aqua.png)
+![mars](img/theme_mars.png)
+![dark_space](img/theme_dark_space.png)
+![contrast](img/theme_contrast.png)
+![vacuum](img/theme_vacuum.png)
 
 ---
 
