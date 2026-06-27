@@ -8,6 +8,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 from typing import Union, List, Optional
+import itertools
 
 SIZE_SUBPLOT = {
     1: (1, 1),
@@ -370,26 +371,78 @@ class VisualiserBigData:
         plt.colorbar(label='Значение показателя')
 
 
-    def plot_discrete_colored(self, x_col: str, y_col: str, colored_param: str, **kwargs):
+    def plot_discrete_colored(self, x_col: str, y_col: str, colored_param: str,
+                               colors: Optional[List] = None, **kwargs):
         """ Двухмерные графики с раскраской по дискретным значениям третьего столбца.
 
+        Каждому уникальному значению столбца colored_param сопоставляется свой
+        цвет, и все точки этой группы рисуются одним цветом.
+
+        ----------------------------------------
+        Как задавать цвета
+        ----------------------------------------
+
+        По умолчанию цвета подбираются автоматически:
+          - до 10 групп  — палитра `tab10` (10 ярких различимых цветов)
+          - до 20 групп  — палитра `tab20`
+          - больше 20    — палитра `hsv` (непрерывный спектр)
+
+        Чтобы переопределить палитру по умолчанию, измените метод
+        `_get_discrete_colors(n)` в классе VisualiserBigData — он
+        принимает количество нужных цветов и возвращает список цветов.
+
+        ----------------------------------------
+        Свои цвета (параметр `colors`)
+        ----------------------------------------
+
+        Можно явно передать список цветов через параметр `colors`.
+        Принимаются любые форматы matplotlib:
+          - названия:  `'red'`, `'blue'`, `'green'`
+          - сокращения: `'r'`, `'b'`, `'g'`, `'k'`, `'c'`, `'m'`, `'y'`
+          - HEX-коды:  `'#ff0000'`, `'#00ff00'`, `'#0000ff'`
+          - RGB/A кортежи: `(0.1, 0.2, 0.5)`, `(0.1, 0.2, 0.5, 0.8)`
+
+        Если цветов в списке меньше, чем уникальных значений, они
+        циклически повторяются.
+
+        Примеры::
+
+            # HEX-коды
+            v.plot_discrete_colored('x', 'y', 'cat',
+                                    colors=['#e6194b', '#3cb44b', '#ffe119'])
+
+            # Названия цветов
+            v.plot_discrete_colored('x', 'y', 'cat',
+                                    colors=['red', 'blue', 'green'])
+
+            # RGB кортежи
+            v.plot_discrete_colored('x', 'y', 'cat',
+                                    colors=[(0.8, 0.2, 0.2), (0.2, 0.6, 0.2)])
+
         Args:
-            x_col_name (str):     название столбца с данными для оси x
-            y_col_name (str):     название столбца с данными для оси y
-            color_col_name (str): название столбца со значениями для подкраски маркеров,
-                                  количество (разнообразие) значений должно быть конечно.
-            **kwargs: аргументы внешнего вида графика для mpl.plot()
+            x_col (str):           название столбца с данными для оси x
+            y_col (str):           название столбца с данными для оси y
+            colored_param (str):   название столбца со значениями для подкраски,
+                                   количество уникальных значений должно быть конечно.
+            colors (list, optional): список цветов в любом формате matplotlib.
+                                    Если не указан, цвета подбираются автоматически.
+            **kwargs:              аргументы внешнего вида графика для mpl.plot()
         """
         style = self.style | kwargs
         unique_values = self.data[colored_param].unique()
-        colors = self._get_discrete_colors(len(unique_values))
+
+        if colors is not None:
+            color_cycle = itertools.cycle(colors)
+            palette = [next(color_cycle) for _ in range(len(unique_values))]
+        else:
+            palette = self._get_discrete_colors(len(unique_values))
 
         for num, val in enumerate(unique_values):
             data_subset = self.data[self.data[colored_param] == val]
             if data_subset.empty:
                 continue
             plt.plot(data_subset[x_col], data_subset[y_col],
-                     color=colors[num],
+                     color=palette[num],
                      label=f'{colored_param} = {val}',
                      **style)
         plt.legend()
