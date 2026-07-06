@@ -14,7 +14,7 @@ def test_multiplot(data):
     y_tex = [r'$\Delta R$', r'$\Delta\varepsilon$', r'$\Delta\theta$', r'$\Delta\dot R$']
 
     v_ot = VisualiserBigData(data)
-    v_ot.set_style(markersize=3, alpha=0.4)
+    v_ot.set_style(markersize=7, alpha=0.7)
 
     v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='Y')
     v_ot.decorate(x_tex, y_tex, legend=True,
@@ -40,7 +40,7 @@ def test_multiplot_by_group(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=8, alpha=0.4)
 
-    v_ot.multiplot_by_group(x_cols, y_cols, gr_col='nkp')
+    v_ot.multiplot_by_group(x_cols, y_cols, gr_col='group')
 
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
@@ -59,7 +59,7 @@ def test_plot_discrete_colored(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=8, alpha=0.4)
 
-    v_ot.plot_discrete_colored(x_cols, y_cols, colored_param='nkp')
+    v_ot.plot_discrete_colored(x_cols, y_cols, colored_param='group')
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Функция discrete $\Delta X (R, \varepsilon, \theta)$',
                   file_name='img/multiplot_discrete.png',
@@ -102,6 +102,49 @@ def test_scatter(data):
 
 
 
+def test_plot(data):
+    print('Тест функции test_plot')
+
+    v_ot = VisualiserBigData(data)
+    v_ot.set_style(markersize=3, alpha=0.4)
+
+    v_ot.plot('r', ['dR', 'dEpsilon', 'dTheta', 'dR1'],
+              labels=[r'$\Delta R$', r'$\Delta\varepsilon$',
+                      r'$\Delta\theta$', r'$\Delta\dot R$'])
+    v_ot.decorate([r'$R$'],
+                  [r'$\Delta R$', r'$\Delta\varepsilon$',
+                   r'$\Delta\theta$', r'$\Delta\dot R$'],
+                  legend=True,
+                  title=r'Простой график $\Delta X (R)$',
+                  file_name='img/plot.png',
+                  bbox_inches='tight')
+
+
+def test_all_themes(data):
+    print('Тест всех цветовых схем')
+
+    x_cols = ['r', 'epsilon', 'theta', 'r1']
+    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
+    y_cols = ['dR']
+    y_tex = [r'$\Delta R$']
+
+    themes = ['white', 'aqua', 'mars', 'dark_space', 'contrast', 'vacuum']
+
+    for theme in themes:
+        set_style(theme)
+        plt.rcParams['figure.figsize'] = [12, 8]
+
+        v_ot = VisualiserBigData(data)
+        v_ot.set_style(markersize=5, alpha=0.6)
+
+        v_ot.multiplot(x_cols, y_cols, split_ax='Y')
+        v_ot.decorate(x_tex, y_tex, legend=True,
+                      title=f'Тема: {theme}',
+                      file_name=f'img/theme_{theme}.png',
+                      bbox_inches='tight',
+                      close=True)
+
+
 def simple_plot():
     x = np.linspace(0, 3, 20)
     y = np.sin(x)
@@ -129,12 +172,14 @@ def simple_plot():
 
 if __name__ == "__main__":
 
-    data = pd.read_csv('data/data.csv', sep=';')
+    data = pd.read_csv('data/example_data.csv', sep=';')
     print(data)
 
     set_style('aqua')
     plt.rcParams['figure.figsize'] = [12, 8]
     test_multiplot(data)
+
+    test_plot(data)
 
     test_multiplot_by_group(data)
 
@@ -144,6 +189,8 @@ if __name__ == "__main__":
     test_plot_continues_colored(data)
 
     test_scatter(data)
+
+    test_all_themes(data)
 
     set_style('dark_space')
     plt.rcParams['figure.figsize'] = [12, 8]

@@ -1,76 +1,268 @@
 # AMAZING PLOT
 
-Библиотека для продвинутой визуализации данных с поддержкой различных стилей и эффектов.
+Проект **amazing_plot** — удобная обёртка над matplotlib для анализа данных с поддержкой красивых тем оформления, эффекта неонового свечения и гибкой визуализации данных из DataFrame.
 
-## Документация
+## Установка
 
-Полная документация доступна в директории [docs/](docs/):
+```bash
+git clone <URL-репозитория> && cd amazing_plot
+poetry install
+```
 
-- [Быстрый старт](docs/index.md)
-- [Класс VisualiserBigData](docs/visualiser.md)
-- [Стили оформления](docs/styles.md)
-- [Эффекты визуализации](docs/effects.md)
-
-## Основные возможности
-
-### VisualiserBigData
-
-Класс для удобной отрисовки нескольких величин от нескольких аргументов:
-
-- `plot()`: отрисовка данных на одном графике
-- `multiplot()`: отрисовка нескольких наборов данных по нескольким осям
-- `multiplot_by_group()`: построение сетки подграфиков с группировкой
-- `decorate()`: оформление графика (подписи, заголовки, легенда)
-
-![Пример графика](img/multiplot_by_group.png)
-
-### Стили оформления
-
-Поддерживаемые стили:
-- `white`: светлый фон (по умолчанию)
-- `aqua`: аквамариновый фон
-- `mars`: оранжевый фон
-- `dark_space`: темный фон с неоновыми цветами
-- `contrast`: черно-белый контрастный стиль
-
-### Эффекты визуализации
-
-- Эффект свечения (неоновая подсветка)
-- Множественные слои отрисовки для создания эффекта свечения
-- Поддержка контекстного менеджера и патчеров
-
-![Пример графика](img/multiplot.png)
-
-## Установка пакета
-
-Для установки пакета:
+Или в стороннем проекте:
 
 ```bash
 poetry add /путь/до/amazing_plot --path
+# либо
+pip install -e /путь/до/amazing_plot
 ```
 
-или
+## Быстрый старт
+
+```python
+import pandas as pd
+from amazing_plot import *
+
+# 1. Сгенерировать данные для примеров
+# python3 -m example.generate_data
+
+data = pd.read_csv('data/example_data.csv', sep=';')
+
+# 2. Выбрать тему
+set_style('aqua')
+
+# 3. Визуализировать
+v = VisualiserBigData(data)
+v.set_style(markersize=4, alpha=0.5)
+
+v.multiplot(
+    ['r', 'epsilon', 'theta'],
+    ['dR', 'dEpsilon'],
+    split_ax='Y',
+)
+v.decorate(legend=True, show=True)
+```
+
+---
+
+## 1. Темы оформления
+
+Доступные темы (переключаются глобально через `set_style()`):
+
+| Тема | Описание |
+|---|---|
+| `white` | Светлая, голубоватый фон |
+| `aqua` | Аквамариновая |
+| `mars` | Красноватая |
+| `dark_space` | Тёмная, неоновые цвета, моноширинный шрифт |
+| `contrast` | Чёрно-белая, высококонтрастная |
+| `vacuum` | Белый фон, без осей и сетки, моноширинный шрифт, синие линии |
+
+```python
+from amazing_plot import set_style
+
+set_style('dark_space')    # темная тема
+set_style('vacuum')        # чистый лист
+```
+
+![white](img/theme_white.png)
+![aqua](img/theme_aqua.png)
+![mars](img/theme_mars.png)
+![dark_space](img/theme_dark_space.png)
+![contrast](img/theme_contrast.png)
+![vacuum](img/theme_vacuum.png)
+
+---
+
+## 2. Класс `VisualiserBigData`
+
+Центральный класс для визуализации данных из `pd.DataFrame`.
+
+### 2.1. Простой график
+
+```python
+v = VisualiserBigData(data)
+v.plot('x_col', 'y_col')
+v.decorate(title='Заголовок')
+```
+
+![Несколько кривых на одном графике](img/demo_visualiser_plot.png)
+
+### 2.2. Множественные подграфики
+
+```python
+v.multiplot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], split_ax='Y')
+v.decorate(legend=True)
+```
+
+Параметр `split_ax` определяет, по какой оси группировать подграфики: `'X'` или `'Y'`.
+
+![Множественные подграфики](img/demo_visualiser_multiplot.png)
+
+### 2.3. Группировка линий
+
+```python
+v.multiplot_by_group('x', 'y', gr_col='group')
+v.decorate(legend=True)
+```
+
+![Группировка кривых по категориям](img/demo_visualiser_by_group.png)
+
+### 2.4. Дискретная раскраска
+
+```python
+v.plot_discrete_colored('x', 'y', colored_param='group')
+```
+
+![Дискретная раскраска](img/demo_discrete_colored.png)
+
+### 2.5. Точечный график с раскраской
+
+```python
+v.scatter_colored('x', 'y', colored_col='quality')
+```
+
+![Точечный график с раскраской](img/demo_scatter_colored.png)
+
+### 2.6. Непрерывная раскраска
+
+```python
+v.plot_continuous_colored('x', 'y', color_col='quality', bins=6)
+```
+
+![Непрерывная раскраска](img/demo_continuous_colored.png)
+
+### 2.7. Декорирование
+
+```python
+v.decorate(
+    x_labels=['X'], y_labels=['Y'],
+    legend=True,
+    title='График',
+    grid=True,
+    show=True,
+    file_name='img/plot.png',
+    close=True,
+)
+```
+
+---
+
+## 3. Отдельные функции для быстрых построений
+
+### 3.1. `plot_df`
+
+```python
+plot_df(data, 'x', 'y')
+decorate_plot(title='Заголовок')
+```
+
+![Простой график](img/demo_standalone_plot_df.png)
+
+### 3.2. `plot_dual` — двойная ось Y
+
+```python
+plot_dual(data, 'x', 'y1', 'y2', title='Двойная ось Y')
+```
+
+![График с двойной осью Y](img/demo_standalone_plot_dual.png)
+
+### 3.3. `plot_with_group` — разделение по группам
+
+```python
+plot_with_group(data, 'x', 'y', 'cat')
+```
+
+![Разделение кривых по группам](img/demo_standalone_plot_with_group.png)
+
+### 3.4. `plot_with_start_label` — подпись первой точки
+
+```python
+plot_with_start_label(data, 'x', 'y')
+```
+
+![Подпись первой точки](img/demo_standalone_start_label.png)
+
+### 3.5. `multiplot_by_group` (отдельная функция)
+
+```python
+multiplot_by_group(data, ['x1', 'x2'], 'y', 'g', share=True)
+decorate_plot(title='Заголовок')
+```
+
+![Множественные подграфики с группировкой](img/demo_standalone_multiplot_group.png)
+
+### 3.6. `decorate_plot` — быстрое оформление
+
+```python
+decorate_plot(
+    xlabel='X', ylabel='Y',
+    title='Заголовок',
+    legend=True, grid=True,
+    show=True,
+)
+```
+
+### 3.7. `set_limits` — синхронизация пределов осей
+
+```python
+set_limits(LIM_X=[[0, 10], [0, 5]], LIM_Y=[-1, 1])
+```
+
+---
+
+## 4. Эффект неонового свечения
+
+Графики отрисовываются с эффектом, имитирующим неоновую вывеску.
+
+### Контекстный менеджер
+
+```python
+with use_amazing_plot():
+    plt.plot(x, y, label='Линия')
+    plt.legend()
+    plt.show()
+```
+
+![Эффект неонового свечения](img/demo_glow_context.png)
+
+### Патчер
+
+```python
+patcher = AmazingPatcher()
+patcher.apply()
+plt.plot(x, y, '+', label='Линия')
+patcher.restore()
+```
+
+![Эффект свечения через AmazingPatcher](img/demo_glow_patcher.png)
+
+---
+
+## 5. Генерация данных для примеров
 
 ```bash
-pip3 install -e /абсолютный/путь/до/amazing_plot
+python3 -m example.generate_data
 ```
 
-Poetry автоматически установит amazing_plot в виртуальное окружение стороннего проекта в editable-режиме (изменения в коде сразу видны).
+Создаёт `data/example_data.csv` (200 строк, 12 колонок) со структурой, полностью покрывающей все возможности визуализации: числовые ряды, категории, непрерывные признаки, временные метки.
 
-Проверка установки:
+---
+
+## 6. Демонстрационные примеры
 
 ```bash
-poetry run python -c "import amazing_plot; print(amazing_plot.__version__)"
+python3 -m example.example
 ```
 
-## Примеры
+Собирает 20 изображений в `img/demo_*.png`, демонстрирующих все функции пакета.
 
-Примеры использования можно найти в директории `example/`.
+---
 
-## Лицензия
+## Зависимости
 
-MIT
-
-## Руководство по разработке
-
-Подробное руководство по разработке доступно в файле [DEVELOPMENT.md](DEVELOPMENT.md).
+- Python ≥ 3.10
+- matplotlib
+- numpy
+- pandas
+- pyproject.toml (Poetry)
