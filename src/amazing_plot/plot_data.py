@@ -122,22 +122,16 @@ class VisualiserBigData:
                 for _x in x_col:
                     for j, _y in enumerate(y_col):
                         plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
-                        plt.plot(df[_x], df[_y], **style)
+                        plt.plot(df[_x], df[_y], label=gr, **style)
         else:
             for gr in groups:
                 df = self.data[self.data[gr_col] == gr]
                 for i, _x in enumerate(x_col):
                     for _y in y_col:
                         plt.subplot(*SIZE_SUBPLOT[len(x_col)], i + 1)
-                        plt.plot(df[_x], df[_y], **style)
+                        plt.plot(df[_x], df[_y], label=gr, **style)
 
         self._synchronize_axes_scales()
-
-        if len(groups) > 0:
-            fig = plt.gcf()
-            axes = fig.get_axes()
-            handles, labels = axes[0].get_legend_handles_labels()
-            fig.legend(handles, labels)
 
     def _get_discrete_colors(self, n):
         cmap = plt.colormaps['hsv']
@@ -162,21 +156,49 @@ class VisualiserBigData:
 
         plt.colorbar(label='Значение показателя')
 
-    def plot_discrete_colored(self, x_col: str, y_col: str,
+    def plot_discrete_colored(self,
+                              x_cols: Union[str, List[str]],
+                              y_col: Union[str, List[str]],
                               colored_param: str, **kwargs):
+        colors = kwargs.pop('colors', None)
         style = self.style | kwargs
         unique_values = self.data[colored_param].unique()
-        colors = self._get_discrete_colors(len(unique_values))
+        if colors is None:
+            colors = self._get_discrete_colors(len(unique_values))
 
-        for num, val in enumerate(unique_values):
-            data_subset = self.data[self.data[colored_param] == val]
-            if data_subset.empty:
-                continue
-            plt.plot(data_subset[x_col], data_subset[y_col],
-                     color=colors[num],
-                     label=f'{colored_param} = {val}',
-                     **style)
-        plt.legend()
+        if not isinstance(x_cols, list):
+            x_cols = [x_cols]
+        if not isinstance(y_col, list):
+            y_col = [y_col]
+
+        self.shared_ax = 'Y' if len(x_cols) > 1 else 'X'
+        self.names_col_x = x_cols
+        self.names_col_y = y_col
+
+        if self.shared_ax == 'Y':
+            for i, _x in enumerate(x_cols):
+                plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
+                for num, val in enumerate(unique_values):
+                    data_subset = self.data[self.data[colored_param] == val]
+                    if data_subset.empty:
+                        continue
+                    plt.plot(data_subset[_x], data_subset[y_col[0]],
+                             color=colors[num % len(colors)],
+                             label=f'{val}',
+                             **style)
+        else:
+            for j, _y in enumerate(y_col):
+                plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
+                for num, val in enumerate(unique_values):
+                    data_subset = self.data[self.data[colored_param] == val]
+                    if data_subset.empty:
+                        continue
+                    plt.plot(data_subset[x_cols[0]], data_subset[_y],
+                             color=colors[num % len(colors)],
+                             label=f'{val}',
+                             **style)
+
+        self._synchronize_axes_scales()
 
     def plot_continuous_colored(self,
                                 x_cols: Union[str, List[str]],
@@ -245,8 +267,19 @@ class VisualiserBigData:
             ax.set_xlabel(x_labels[i])
             ax.set_ylabel(y_labels[i])
             ax.grid(grid)
-            if legend:
-                ax.legend()
+
+        if legend:
+            handles = []
+            labels = []
+            seen = set()
+            for ax in axes:
+                for h, l in zip(*ax.get_legend_handles_labels()):
+                    if l not in seen:
+                        handles.append(h)
+                        labels.append(l)
+                        seen.add(l)
+            if handles:
+                fig.legend(handles, labels)
 
         if isinstance(title, list):
             for i, ax in enumerate(axes):
