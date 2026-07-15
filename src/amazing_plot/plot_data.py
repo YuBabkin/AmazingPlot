@@ -31,6 +31,12 @@ class VisualiserBigData:
         self.shared_ax = 'Y'
 
     def set_style(self, **kwargs):
+        aliases = {'ms': 'markersize', 'mec': 'markeredgecolor',
+                   'mfc': 'markerfacecolor', 'mew': 'markeredgewidth',
+                   'ls': 'linestyle', 'lw': 'linewidth'}
+        for alias, canonical in aliases.items():
+            if alias in kwargs:
+                kwargs[canonical] = kwargs.pop(alias)
         self.style.update(**kwargs)
 
     def plot(self, x_col: str, y_cols: Union[str, List[str]],

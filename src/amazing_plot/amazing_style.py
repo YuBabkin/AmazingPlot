@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from cycler import cycler
 
 
-FIG_SIZE = (20, 14)
+FIG_SIZE = (14, 10)
 
 # --- Глобальные константы цветов ---
 
