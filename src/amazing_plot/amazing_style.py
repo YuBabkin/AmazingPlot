@@ -8,7 +8,8 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from cycler import cycler
+from itertools import product
+from cycler import cycler, Cycler
 
 
 FIG_SIZE = (14, 10)
@@ -115,6 +116,7 @@ white_theme = {
     'savefig.edgecolor': COLOR_WHITE,
     'axes.labelcolor': COLOR_WHITE_THEME_DARK,
     'grid.color': COLOR_WHITE_THEME_DARK,
+    'grid.linewidth': 0.5,
     'xtick.color': COLOR_WHITE_THEME_DARK,
     'ytick.color': COLOR_WHITE_THEME_DARK,
     'text.color': COLOR_WHITE_THEME_DARK,
@@ -269,9 +271,66 @@ def set_plt_params(**kwargs):
 
 
 def set_style(theme: str) -> None:
+    """ Устанавливает тему оформления графиков.
+
+    Применяет ко всем последующим графикам набор параметров matplotlib
+    (цвета, фон, сетка, подписи осей и т.д.) из словаря выбранной темы.
+
+    :param theme: название темы. Доступные темы: white, aqua, mars,
+                  dark_space, contrast, vacuum.
+    :raises ValueError: если тема с таким названием не найдена
+    :return: None
+
+    Пример использования::
+
+        from amazing_plot import set_style, set_cycle
+
+        set_style('aqua')                        # выбрать тему оформления
+        set_cycle(['red', 'blue'])               # задать свои цвета линий
+
+        plt.plot(x, y1, label='первый график')
+        plt.plot(x, y2, label='второй график')
+        plt.legend()
+        plt.show()
+    """
     if theme not in ALL_THEMES:
         raise ValueError(
             f"Тема '{theme}' не найдена. "
             f"Доступные темы: {', '.join(ALL_THEMES)}"
         )
     plt.rcParams.update(ALL_THEMES[theme])
+
+
+def set_cycle(cycle) -> None:
+    """ Устанавливает цикл стилей графиков.
+
+    :param cycle: одно из:
+        - список цветов, например ['red', 'blue'] или colors_blue;
+        - список словарей стилей, например
+          [{'color': 'red', 'marker': 'o', 'linestyle': '-'},
+           {'color': 'blue', 'marker': 's', 'linestyle': '--'}]
+          (значение-список внутри словаря разворачивается в несколько шагов);
+        - готовый объект cycler.Cycler.
+    """
+    if isinstance(cycle, list):
+        if cycle and isinstance(cycle[0], dict):
+            steps = []
+            for props in cycle:
+                norm = {k: ([v] if isinstance(v, str) else list(v))
+                        for k, v in props.items()}
+                for combo in product(*norm.values()):
+                    steps.append(dict(zip(norm.keys(), combo)))
+
+            step_keys = [frozenset(s) for s in steps]
+            if any(k != step_keys[0] for k in step_keys):
+                raise ValueError('Все словари стилей должны содержать одинаковый набор ключей')
+
+            result = None
+            for key in steps[0]:
+                step = cycler(key, [s[key] for s in steps])
+                result = step if result is None else Cycler(result, step, zip)
+            cycle = result
+        else:
+            cycle = cycler('color', cycle)
+    plt.rcParams['axes.prop_cycle'] = cycle
+
