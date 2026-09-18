@@ -40,7 +40,7 @@ class VisualiserBigData:
         self.style.update(**kwargs)
 
     def plot(self, x_col: str, y_cols: Union[str, List[str]],
-             labels=None, **kwargs):
+              labels=None, **kwargs):
         style = self.style | kwargs
 
         if not isinstance(y_cols, list):
@@ -312,3 +312,58 @@ class VisualiserBigData:
         else:
             for ax in axes:
                 ax.sharey(axes[0])
+
+
+    def plot_group_box_plot(self,path='IMG/'):
+        # функция для отрисовки усатых коробочек
+        # необходимо добавить её вызов в plotting.py
+        print(self.data.columns)
+        # for ['dR'б'dEpsilon', 'dTheta', 'dR1']
+        plt.clf()
+        data_boxes_dR, data_boxes_dE, data_boxes_dT, data_boxes_dr1 = [],[],[],[]
+        labels = []
+        for n_norad in self.data['numberNORAD'].unique():
+            v_norad = self.data[self.data["numberNORAD"] == n_norad]
+            data_boxes_dR.append(v_norad['dR'])
+            data_boxes_dE.append(v_norad['dEpsilon'])
+            data_boxes_dT.append(v_norad['dTheta'])
+            data_boxes_dr1.append(v_norad['dR1'])
+            labels.append(str(n_norad))
+
+        fig, axs = plt.subplots(2, 2, figsize=(14, 10)) #сетка
+
+        axs[0, 0].boxplot(data_boxes_dR, labels=labels)
+        axs[0, 0].set_title("Распределение dR")
+        axs[0, 0].set_xlabel("Номер NORAD")
+        axs[0, 0].set_xticklabels(labels, rotation=45, ha='right')
+
+        axs[0, 1].boxplot(data_boxes_dE, labels=labels)
+        axs[0, 1].set_title("Распределение dEpsilon")
+        axs[0, 1].set_xlabel("Номер NORAD")
+        axs[0, 1].set_xticklabels(labels, rotation=45, ha='right')
+
+        axs[1, 0].boxplot(data_boxes_dT, labels=labels)
+        axs[1, 0].set_title("Распределение dTheta")
+        axs[1, 0].set_xlabel("Номер NORAD")
+        axs[1, 0].set_xticklabels(labels, rotation=45, ha='right')
+
+        axs[1, 1].boxplot(data_boxes_dr1, labels=labels)
+        axs[1, 1].set_title("Распределение dR1")
+        axs[1, 1].set_xlabel("Номер NORAD")
+        axs[1, 1].set_xticklabels(labels, rotation=45, ha='right')
+        fig.tight_layout()
+
+
+
+        # plt.boxplot(data_boxes, labels=labels)
+        # plt.title("Распределение ошибок (Boxplot)")
+        # plt.xlabel("Номер NORAD")
+
+        # plt.ylabel("Значение ошибки")
+        # # plt.show()
+
+        # plt.savefig(f'{path}aaaaaaaaaaaalol.png')
+        fig.savefig(f'{path}/aaaaaaaaaaaalol.png')
+        print(f'тест-3{path}')
+
+        plt.close(fig)
