@@ -93,6 +93,10 @@ class VisualiserBigData:
 
         self._synchronize_axes_scales()
 
+
+
+
+
     def multiplot_by_group(self,
                            x_col: Union[str, List[str]],
                            y_col: Union[str, List[str]],
@@ -279,7 +283,8 @@ class VisualiserBigData:
                         labels.append(l)
                         seen.add(l)
             if handles:
-                fig.legend(handles, labels)
+                plt.gcf().legend(handles, labels)
+
 
         if isinstance(title, list):
             for i, ax in enumerate(axes):
