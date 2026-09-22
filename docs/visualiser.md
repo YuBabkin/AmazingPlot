@@ -57,6 +57,47 @@ def plot_by_group(self, x_col, y_col, gr_col, **kwargs):
     """
 ```
 
+### hist()
+
+Построение гистограмм распределения значений колонок.
+
+По умолчанию на каждую колонку создаётся отдельный подграфик;
+при `split_ax='Y'` все колонки рисуются на одной оси (удобно сравнивать
+распределения).
+
+```python
+def hist(self, cols, split_ax=None, labels=None, **kwargs):
+    """
+    Args:
+        cols (str | List[str]): колонка(и) для построения гистограмм
+        split_ax ('X' | 'Y' | None): 'Y' — наложить все колонки на одну ось
+        labels: подписи; по умолчанию имена колонок
+        **kwargs: параметры plt.hist (bins, density, histtype и др.)
+    """
+```
+
+```python
+v.hist(['y1', 'y2'], split_ax='Y')  # сравнение распределений
+```
+
+### set_hist()
+
+Глобальные настройки гистограмм, сохраняются для следующих вызовов
+(по аналогии с `set_style()`).
+
+```python
+def set_hist(self, **kwargs):
+    """
+    Args:
+        **kwargs: bins, range, density, histtype, cumulative, log,
+            stacked, alpha и др.
+    """
+```
+
+```python
+v.set_hist(bins=30, density=True)
+```
+
 ### decorate()
 
 Оформление графика: подписи, заголовки, легенда, сохранение в файл.

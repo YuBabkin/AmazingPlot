@@ -127,7 +127,21 @@ v.scatter_colored('x', 'y', colored_col='quality')
 
 ![Точечный график с раскраской](img/demo_scatter_colored.png)
 
-### 2.6. Декорирование
+### 2.6. Гистограммы
+
+```python
+v.set_hist(bins=25, alpha=0.5)
+v.hist(['x', 'y', 'z'], split_ax='Y')   # все распределения на одной оси
+v.hist(['x', 'y', 'z'])                 # подграфик на каждую колонку
+v.decorate(legend=True)
+```
+
+Настройки (`bins`, `density`, `histtype`, `cumulative`, `log`, `stacked`,
+`alpha`) хранятся в классе и задаются через `set_hist()`.
+
+![Гистограммы](img/demo_visualiser_hist.png)
+
+### 2.7. Декорирование
 
 ```python
 v.decorate(

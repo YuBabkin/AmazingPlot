@@ -15,11 +15,6 @@ SIZE_SUBPLOT = {
     4: (2, 2),
 }
 
-DEFAULT_MARKER_SIZE = 8
-DEFAULT_MARKER = '+'
-DEFAULT_LINESTYLE = 'None'
-DEFAULT_ALPHA = 0.7
-
 
 class VisualiserBigData:
     """Умная отрисовка данных из DataFrame."""
@@ -33,10 +28,20 @@ class VisualiserBigData:
         """
         self.data = data
         self.style = {
-            'marker': DEFAULT_MARKER,
-            'markersize': DEFAULT_MARKER_SIZE,
-            'linestyle': DEFAULT_LINESTYLE,
-            'alpha': DEFAULT_ALPHA,
+            'marker': '+',
+            'markersize': 8,
+            'linestyle': 'None',
+            'alpha': 0.7,
+        }
+        self.hist_params = {
+            'bins': None,
+            'range': None,
+            'density': False,
+            'histtype': 'bar',
+            'cumulative': False,
+            'log': False,
+            'stacked': False,
+            'alpha': 0.6,
         }
         self.shared_ax = 'Y'
         self.names_col_x = []
@@ -61,11 +66,21 @@ class VisualiserBigData:
                 kwargs[canonical] = kwargs.pop(alias)
         self.style.update(**kwargs)
 
-    def plot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
+    def set_hist(self, **kwargs):
+        """
+        Обновить настройки гистограмм, сохранив их для следующих вызовов.
+
+        Args:
+            **kwargs: параметры plt.hist (bins, range, density, histtype,
+                cumulative, log, stacked, alpha и др.).
+        """
+        self.hist_params.update(**kwargs)
+
+    def plot(self, x_cols, y_cols, labels=None, shared_ax=None, **kwargs):
         """
         Построить один или несколько подграфиков по колонкам DataFrame.
 
-        При одном x и нескольких y с split_ax='Y' все кривые рисуются
+        При одном x и нескольких y с shared_ax='Y' все кривые рисуются
         на одной оси. Иначе каждая пара x/y раскладывается по сетке
         подграфиков: по строкам при shared_ax='X', по столбцам при 'Y'.
 
@@ -73,7 +88,7 @@ class VisualiserBigData:
             x_cols (str | List[str]): колонка(и) для оси X.
             y_cols (str | List[str]): колонка(и) для оси Y.
             labels: подписи кривых; по умолчанию имена колонок.
-            split_ax ('X' | 'Y' | None): по какой оси группировать
+            shared_ax ('X' | 'Y' | None): по какой оси группировать
                 подграфики; None — автоматически ('Y' при нескольких x).
             **kwargs: дополнительные параметры стиля.
         """
@@ -83,12 +98,10 @@ class VisualiserBigData:
         if not isinstance(y_cols, list):
             y_cols = [y_cols]
 
-        if split_ax == 'X':
+        if shared_ax == 'X':
             self.shared_ax = 'X'
-        elif split_ax == 'Y':
+        elif shared_ax == 'Y':
             self.shared_ax = 'Y'
-        else:
-            self.shared_ax = 'Y' if len(x_cols) > 1 else 'X'
 
         self.names_col_x = x_cols
         self.names_col_y = y_cols
@@ -116,9 +129,9 @@ class VisualiserBigData:
         self._synchronize_axes_scales()
 
     def plot_by_group(self,
-                           x_col: Union[str, List[str]],
-                           y_col: Union[str, List[str]],
-                           gr_col: str, **kwargs) -> None:
+                      x_col: Union[str, List[str]],
+                      y_col: Union[str, List[str]],
+                      gr_col: str, **kwargs) -> None:
         """
         Построить подграфики с разбиением данных по значениям колонки.
 
@@ -175,6 +188,49 @@ class VisualiserBigData:
                         plt.subplot(*SIZE_SUBPLOT[len(x_col)], i + 1)
                         plt.plot(df[_x], df[_y], label=gr,
                                  color=colors[num % len(colors)], **style)
+
+        self._synchronize_axes_scales()
+
+    def hist(self, cols, shared_ax=None, labels=None, **kwargs):
+        """
+        Построить гистограммы распределения значений колонок.
+
+        По умолчанию на каждую колонку создаётся отдельный подграфик.
+        При shared_ax='X' все колонки рисуются на одной оси (удобно
+        сравнивать распределения). Настройки берутся из self.hist_params
+        и переопределяются kwargs.
+
+        Args:
+            cols (str | List[str]): колонка(и) для построения гистограмм.
+            shared_ax ('X' | 'Y' | None): 'X' — наложить все колонки на одну
+                ось; 'Y' или None — подграфик на каждую колонку.
+            labels: подписи; по умолчанию имена колонок.
+            **kwargs: параметры plt.hist (bins, density, histtype и др.).
+        """
+        hist_kwargs = self.hist_params | kwargs
+        if not isinstance(cols, list):
+            cols = [cols]
+        if labels is None:
+            labels = cols
+
+        if shared_ax == 'X':
+            self.shared_ax = 'X'
+        if shared_ax == 'Y':
+            self.shared_ax = 'Y'
+
+        y_name = 'density' if hist_kwargs.get('density') else 'count'
+        self.names_col_x = ['Значение']
+
+        if self.shared_ax == 'X':
+            self.names_col_y = [y_name]
+            for label, col in zip(labels, cols):
+                plt.subplot(1, 1, 1)
+                plt.hist(self.data[col], label=label, **hist_kwargs)
+        else:
+            self.names_col_y = [y_name] * len(cols)
+            for i, (label, col) in enumerate(zip(labels, cols)):
+                plt.subplot(*SIZE_SUBPLOT[len(cols)], i + 1)
+                plt.hist(self.data[col], label=label, **hist_kwargs)
 
         self._synchronize_axes_scales()
 

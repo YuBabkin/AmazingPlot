@@ -17,7 +17,7 @@ def test_multiplot(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=7, alpha=0.7)
 
-    v_ot.plot(x_cols, y_cols, labels=y_tex, split_ax='Y')
+    v_ot.plot(x_cols, y_cols, labels=y_tex, shared_ax='Y')
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
                   file_name='img/multiplot.png',
@@ -77,7 +77,7 @@ def test_multiplot_overlay(data):
     v_ot.plot('r', ['dR', 'dEpsilon', 'dTheta', 'dR1'],
                    labels=[r'$\Delta R$', r'$\Delta\varepsilon$',
                            r'$\Delta\theta$', r'$\Delta\dot R$'],
-                   split_ax='Y')
+                   shared_ax='Y')
     v_ot.decorate([r'$R$'],
                   [r'$\Delta R$', r'$\Delta\varepsilon$',
                    r'$\Delta\theta$', r'$\Delta\dot R$'],
@@ -104,7 +104,7 @@ def test_all_themes(data):
         v_ot = VisualiserBigData(data)
         v_ot.set_style(markersize=5, alpha=0.6)
 
-        v_ot.plot(x_cols, y_cols, split_ax='Y')
+        v_ot.plot(x_cols, y_cols, shared_ax='Y')
         v_ot.decorate(x_tex, y_tex, legend=True,
                       title=f'Тема: {theme}',
                       file_name=f'img/theme_{theme}.png',

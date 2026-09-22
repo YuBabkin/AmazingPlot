@@ -61,7 +61,7 @@ def demo_visualiser_overlay():
     v = VisualiserBigData(data)
     v.set_style(markersize=5, alpha=0.7)
     v.plot('x1', ['y1', 'y2'], labels=['Случайное блуждание', 'Синус'],
-                split_ax='Y')
+                shared_ax='Y')
     v.decorate(title='Несколько кривых на одном графике', show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_overlay.png', dpi=100)
     plt.close()
@@ -79,7 +79,7 @@ def demo_visualiser_multiplot():
     set_style('aqua')
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.6)
-    v.plot(['x1', 'x2'], ['y'], labels=['по x1', 'по x2'], split_ax='Y')
+    v.plot(['x1', 'x2'], ['y'], labels=['по x1', 'по x2'], shared_ax='Y')
     v.decorate(title='Множественные подграфики', show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_multiplot.png', dpi=100)
     plt.close()
@@ -106,6 +106,26 @@ def demo_visualiser_by_group():
     print(f'  ✓ {IMG_DIR}/demo_visualiser_by_group.png')
 
 
+def demo_visualiser_hist():
+    """VisualiserBigData.hist — гистограммы распределений."""
+    np.random.seed(11)
+    n = 400
+    data = pd.DataFrame({
+        'x': np.random.normal(0, 1, n),
+        'y': np.random.normal(2, 1.2, n),
+        'z': np.random.normal(-1, 0.7, n),
+    })
+
+    set_style('aqua')
+    v = VisualiserBigData(data)
+    v.set_hist(bins=25, alpha=0.5)
+    v.hist(['x', 'y', 'z'], shared_ax='Y')
+    v.decorate(legend=True, title='Сравнение распределений', show=False)
+    plt.savefig(f'{IMG_DIR}/demo_visualiser_hist.png', dpi=100)
+    plt.close()
+    print(f'  ✓ {IMG_DIR}/demo_visualiser_hist.png')
+
+
 def demo_visualiser_colored():
     """VisualiserBigData — раскраска по значениям."""
     np.random.seed(7)
@@ -122,7 +142,7 @@ def demo_visualiser_colored():
     v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.7)
 
     v.plot_by_group('x', 'y', gr_col='cat',
-                         colors=['red', 'green', 'blue'])
+                    colors=['red', 'green', 'blue'])
     decorate_plot(title='Дискретная раскраска по категориям', show=False)
     plt.savefig(f'{IMG_DIR}/demo_discrete_colored.png', dpi=100)
     plt.close()
@@ -254,7 +274,7 @@ def demo_visualiser_bigdata():
     labels_y = [r'$\Delta R$', r'$\Delta\varepsilon$',
                 r'$\Delta\theta$', r'$\Delta\dot R$']
 
-    v.plot(cols_x, cols_y, labels=labels_y, split_ax='Y')
+    v.plot(cols_x, cols_y, labels=labels_y, shared_ax='Y')
     v.decorate(
         x_labels=[r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$'],
         y_labels=labels_y,
@@ -276,6 +296,7 @@ if __name__ == '__main__':
     demo_visualiser_overlay()
     demo_visualiser_multiplot()
     demo_visualiser_by_group()
+    demo_visualiser_hist()
     demo_visualiser_colored()
     demo_standalone()
     demo_standalone_multiplot()
