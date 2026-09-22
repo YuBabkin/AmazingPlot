@@ -17,19 +17,19 @@ def test_multiplot(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=7, alpha=0.7)
 
-    v_ot.multiplot(x_cols, y_cols, labels=y_tex, split_ax='Y')
+    v_ot.plot(x_cols, y_cols, labels=y_tex, split_ax='Y')
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
                   file_name='img/multiplot.png',
                   bbox_inches='tight')
 
     # for i, y in enumerate(y_cols):
-    #     v_ot.multiplot(x_cols, y, labels=y_tex[i])
+    #     v_ot.plot(x_cols, y, labels=y_tex[i])
     #     v_ot.decorate(x_tex, y_tex[i], title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$')
 
 
 
-def test_multiplot_by_group(data):
+def test_plot_by_group(data):
 
     x_cols = ['r', 'epsilon', 'theta', 'r1']
     x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
@@ -41,48 +41,13 @@ def test_multiplot_by_group(data):
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=8, alpha=0.4)
 
-    v_ot.multiplot_by_group(x_cols, y_cols, gr_col='group')
+    v_ot.plot_by_group(x_cols, y_cols, gr_col='group')
 
     v_ot.decorate(x_tex, y_tex, legend=True,
                   title=r'Ошибки измерений $\Delta X (R, \varepsilon, \theta)$',
                   file_name='img/multiplot_by_group.png',
                   bbox_inches='tight')
 
-
-def test_plot_discrete_colored(data):
-    print('Тест функции test_plot_discrete_colored')
-
-    x_cols = ['r', 'epsilon', 'theta', 'r1']
-    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
-    y_cols = ['dR']
-    y_tex = [r'$\Delta R$']
-
-    v_ot = VisualiserBigData(data)
-    v_ot.set_style(markersize=8, alpha=0.8)
-
-    v_ot.plot_discrete_colored(x_cols, y_cols, colored_param='group')
-    v_ot.decorate(x_tex, y_tex, legend=True,
-                  title=r'Функция discrete $\Delta X (R, \varepsilon, \theta)$',
-                  file_name='img/multiplot_discrete.png',
-                  bbox_inches='tight')
-
-
-def test_plot_continues_colored(data):
-    print('Тест функции test_plot_continues_colored')
-
-    x_cols = ['r', 'epsilon', 'theta', 'r1']
-    x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
-    y_cols = ['dR']
-    y_tex = [r'$\Delta R$']
-
-    v_ot = VisualiserBigData(data)
-    v_ot.set_style(marker='o', linestyle='None', markersize=8, alpha=0.8)
-
-    v_ot.plot_continuous_colored(x_cols, y_cols, color_col='r1')
-    v_ot.decorate(x_tex, y_tex, legend=True,
-                  title=r'Функция contiues $\Delta X (R, \varepsilon, \theta)$',
-                  file_name='img/multiplot_continue.png',
-                  bbox_inches='tight')
 
 def test_scatter(data):
     print('Тест функции test_scatter_colored')
@@ -103,15 +68,16 @@ def test_scatter(data):
 
 
 
-def test_plot(data):
-    print('Тест функции test_plot')
+def test_multiplot_overlay(data):
+    print('Тест функции test_multiplot_overlay')
 
     v_ot = VisualiserBigData(data)
     v_ot.set_style(markersize=10, alpha=0.7)
 
     v_ot.plot('r', ['dR', 'dEpsilon', 'dTheta', 'dR1'],
-              labels=[r'$\Delta R$', r'$\Delta\varepsilon$',
-                      r'$\Delta\theta$', r'$\Delta\dot R$'])
+                   labels=[r'$\Delta R$', r'$\Delta\varepsilon$',
+                           r'$\Delta\theta$', r'$\Delta\dot R$'],
+                   split_ax='Y')
     v_ot.decorate([r'$R$'],
                   [r'$\Delta R$', r'$\Delta\varepsilon$',
                    r'$\Delta\theta$', r'$\Delta\dot R$'],
@@ -138,7 +104,7 @@ def test_all_themes(data):
         v_ot = VisualiserBigData(data)
         v_ot.set_style(markersize=5, alpha=0.6)
 
-        v_ot.multiplot(x_cols, y_cols, split_ax='Y')
+        v_ot.plot(x_cols, y_cols, split_ax='Y')
         v_ot.decorate(x_tex, y_tex, legend=True,
                       title=f'Тема: {theme}',
                       file_name=f'img/theme_{theme}.png',
@@ -180,13 +146,9 @@ if __name__ == "__main__":
     plt.rcParams['figure.figsize'] = [12, 8]
     test_multiplot(data)
 
-    test_plot(data)
+    test_multiplot_overlay(data)
 
-    test_multiplot_by_group(data)
-
-    test_plot_discrete_colored(data)
-
-    test_plot_continues_colored(data)
+    test_plot_by_group(data)
 
     test_scatter(data)
 

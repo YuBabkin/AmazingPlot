@@ -18,45 +18,41 @@ class VisualiserBigData:
 
 ### plot()
 
-Отрисовка данных на одном графике.
+Отрисовка нескольких наборов данных по нескольким осям.
+
+Если указать один `x_col` и `split_ax='Y'`, все кривые из `y_cols`
+будут построены на одной оси. Явное задание `split_ax='Y'` обязательно:
+при `split_ax=None` и одном `x_col` кривые разносятся по отдельным
+подграфикам.
 
 ```python
-def plot(self, x_col: str, y_cols: Union[str, List[str]], labels=None, **kwargs):
+def plot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
     """
     Args:
-        x_col (str): название колонки для оси X
-        y_cols (str | List[str]): название(я) колонки(ок) для оси Y
-        labels: подписи для графиков
+        x_cols (str | List[str]): колонка(и) для оси X
+        y_cols (str | List[str]): колонка(и) для оси Y
+        labels: подписи графиков
+        split_ax: по какой оси группировать данные ('X' или 'Y')
         **kwargs: дополнительные параметры стиля
     """
 ```
 
-### multiplot()
-
-Отрисовка нескольких наборов данных по нескольким осям.
-
 ```python
-def multiplot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
-    """
-    Args:
-        x_cols: список колонок для оси X
-        y_cols: список колонок для оси Y
-        labels: подписи графиков
-        split_ax: по какой оси группировать данные ('X' или 'Y')
-    """
+v.plot('x_col', ['y1', 'y2'], split_ax='Y')  # кривые на одной оси
 ```
 
-### multiplot_by_group()
+### plot_by_group()
 
 Построение сетки подграфиков с группировкой по значению колонки.
 
 ```python
-def multiplot_by_group(self, x_col, y_col, gr_col, **kwargs):
+def plot_by_group(self, x_col, y_col, gr_col, **kwargs):
     """
     Args:
         x_col (str | List[str]): колонка(и) для оси X
         y_col (str | List[str]): колонка(и) для оси Y
         gr_col (str): колонка для группировки данных
+        colors: цвета групп (по умолчанию hsv-палитра)
         **kwargs: параметры стиля
     """
 ```

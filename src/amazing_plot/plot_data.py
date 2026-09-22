@@ -8,19 +8,29 @@ import matplotlib.pyplot as plt
 
 from typing import Union, List
 
-from .standalone_plots import (
-    SIZE_SUBPLOT,
-    DEFAULT_MARKER_SIZE,
-    DEFAULT_MARKER,
-    DEFAULT_LINESTYLE,
-    DEFAULT_ALPHA,
-)
+SIZE_SUBPLOT = {
+    1: (1, 1),
+    2: (2, 1),
+    3: (3, 1),
+    4: (2, 2),
+}
+
+DEFAULT_MARKER_SIZE = 8
+DEFAULT_MARKER = '+'
+DEFAULT_LINESTYLE = 'None'
+DEFAULT_ALPHA = 0.7
 
 
 class VisualiserBigData:
     """Умная отрисовка данных из DataFrame."""
 
     def __init__(self, data: pd.DataFrame):
+        """
+        Инициализация визуализатора.
+
+        Args:
+            data (pd.DataFrame): данные для визуализации.
+        """
         self.data = data
         self.style = {
             'marker': DEFAULT_MARKER,
@@ -29,8 +39,20 @@ class VisualiserBigData:
             'alpha': DEFAULT_ALPHA,
         }
         self.shared_ax = 'Y'
+        self.names_col_x = []
+        self.names_col_y = []
 
     def set_style(self, **kwargs):
+        """
+        Обновить стиль отрисовки, сохранив его для следующих вызовов.
+
+        Поддерживаются короткие псевдонимы matplotlib: ms, mec, mfc, mew,
+        ls, lw.
+
+        Args:
+            **kwargs: параметры стиля matplotlib (marker, markersize,
+                linestyle, alpha и др.).
+        """
         aliases = {'ms': 'markersize', 'mec': 'markeredgecolor',
                    'mfc': 'markerfacecolor', 'mew': 'markeredgewidth',
                    'ls': 'linestyle', 'lw': 'linewidth'}
@@ -39,22 +61,22 @@ class VisualiserBigData:
                 kwargs[canonical] = kwargs.pop(alias)
         self.style.update(**kwargs)
 
-    def plot(self, x_col: str, y_cols: Union[str, List[str]],
-             labels=None, **kwargs):
-        style = self.style | kwargs
+    def plot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
+        """
+        Построить один или несколько подграфиков по колонкам DataFrame.
 
-        if not isinstance(y_cols, list):
-            y_cols = [y_cols]
-        if labels is None:
-            labels = [None] * len(y_cols)
+        При одном x и нескольких y с split_ax='Y' все кривые рисуются
+        на одной оси. Иначе каждая пара x/y раскладывается по сетке
+        подграфиков: по строкам при shared_ax='X', по столбцам при 'Y'.
 
-        self.names_col_x = x_col
-        self.names_col_y = y_cols
-
-        for label, _y in zip(labels, y_cols):
-            plt.plot(self.data[x_col], self.data[_y], label=label, **style)
-
-    def multiplot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
+        Args:
+            x_cols (str | List[str]): колонка(и) для оси X.
+            y_cols (str | List[str]): колонка(и) для оси Y.
+            labels: подписи кривых; по умолчанию имена колонок.
+            split_ax ('X' | 'Y' | None): по какой оси группировать
+                подграфики; None — автоматически ('Y' при нескольких x).
+            **kwargs: дополнительные параметры стиля.
+        """
         style = self.style | kwargs
         if not isinstance(x_cols, list):
             x_cols = [x_cols]
@@ -93,11 +115,29 @@ class VisualiserBigData:
 
         self._synchronize_axes_scales()
 
-    def multiplot_by_group(self,
+    def plot_by_group(self,
                            x_col: Union[str, List[str]],
                            y_col: Union[str, List[str]],
                            gr_col: str, **kwargs) -> None:
+        """
+        Построить подграфики с разбиением данных по значениям колонки.
+
+        Для каждого уникального значения gr_col рисуется отдельная кривая
+        (одна линия на группу); цвет берётся из палитры hsv или из colors.
+
+        Args:
+            x_col (str | List[str]): колонка(и) для оси X.
+            y_col (str | List[str]): колонка(и) для оси Y.
+            gr_col (str): колонка для группировки данных.
+            colors (list, optional): цвета групп; по умолчанию палитра hsv.
+            **kwargs: дополнительные параметры стиля.
+
+        Raises:
+            KeyError: если хотя бы одна из колонок отсутствует в данных.
+        """
+        colors = kwargs.pop('colors', None)
         style = self.style | kwargs
+        style.pop('color', None)
         if not isinstance(x_col, list):
             x_col = [x_col]
         if not isinstance(y_col, list):
@@ -115,30 +155,45 @@ class VisualiserBigData:
         self.names_col_y = y_col
 
         groups = self.data[gr_col].unique()
+        if colors is None:
+            cmap = plt.colormaps['hsv']
+            colors = cmap(np.linspace(0, 1, len(groups)))
 
         if self.shared_ax == 'X':
-            for gr in groups:
+            for num, gr in enumerate(groups):
                 df = self.data[self.data[gr_col] == gr]
                 for _x in x_col:
                     for j, _y in enumerate(y_col):
                         plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
-                        plt.plot(df[_x], df[_y], label=gr, **style)
+                        plt.plot(df[_x], df[_y], label=gr,
+                                 color=colors[num % len(colors)], **style)
         else:
-            for gr in groups:
+            for num, gr in enumerate(groups):
                 df = self.data[self.data[gr_col] == gr]
                 for i, _x in enumerate(x_col):
                     for _y in y_col:
                         plt.subplot(*SIZE_SUBPLOT[len(x_col)], i + 1)
-                        plt.plot(df[_x], df[_y], label=gr, **style)
+                        plt.plot(df[_x], df[_y], label=gr,
+                                 color=colors[num % len(colors)], **style)
 
         self._synchronize_axes_scales()
 
-    def _get_discrete_colors(self, n):
-        cmap = plt.colormaps['hsv']
-        return cmap(np.linspace(0, 1, n))
-
     def scatter_colored(self, x_cols: str, y_col: str,
                         colored_col: str, **kwargs):
+        """
+        Построить точечные графики с раскраской точек по числовой колонке.
+
+        Для каждой колонки из x_cols создаётся отдельный подграфик;
+        цвет точек задаётся непрерывной шкалой cmap='prism' по значениям
+        colored_col, справа добавляется colorbar.
+
+        Args:
+            x_cols (str | List[str]): колонка(и) для оси X.
+            y_col (str): колонка для оси Y.
+            colored_col (str): колонка, по значениям которой красятся точки.
+            **kwargs: дополнительные параметры стиля.
+        """
+        cmap = plt.colormaps['prism']
         style = self.style | kwargs
         style.pop('markersize', None)
 
@@ -152,89 +207,9 @@ class VisualiserBigData:
         for i, _x in enumerate(x_cols):
             plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
             plt.scatter(self.data[_x], self.data[y_col],
-                        c=self.data[colored_col], cmap='viridis', **style)
+                        c=self.data[colored_col], cmap=cmap, **style)
 
         plt.colorbar(label='Значение показателя')
-
-    def plot_discrete_colored(self,
-                              x_cols: Union[str, List[str]],
-                              y_col: Union[str, List[str]],
-                              colored_param: str, **kwargs):
-        colors = kwargs.pop('colors', None)
-        style = self.style | kwargs
-        unique_values = self.data[colored_param].unique()
-        if colors is None:
-            colors = self._get_discrete_colors(len(unique_values))
-
-        if not isinstance(x_cols, list):
-            x_cols = [x_cols]
-        if not isinstance(y_col, list):
-            y_col = [y_col]
-
-        self.shared_ax = 'Y' if len(x_cols) > 1 else 'X'
-        self.names_col_x = x_cols
-        self.names_col_y = y_col
-
-        if self.shared_ax == 'Y':
-            for i, _x in enumerate(x_cols):
-                plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
-                for num, val in enumerate(unique_values):
-                    data_subset = self.data[self.data[colored_param] == val]
-                    if data_subset.empty:
-                        continue
-                    plt.plot(data_subset[_x], data_subset[y_col[0]],
-                             color=colors[num % len(colors)],
-                             label=f'{val}',
-                             **style)
-        else:
-            for j, _y in enumerate(y_col):
-                plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
-                for num, val in enumerate(unique_values):
-                    data_subset = self.data[self.data[colored_param] == val]
-                    if data_subset.empty:
-                        continue
-                    plt.plot(data_subset[x_cols[0]], data_subset[_y],
-                             color=colors[num % len(colors)],
-                             label=f'{val}',
-                             **style)
-
-        self._synchronize_axes_scales()
-
-    def plot_continuous_colored(self,
-                                x_cols: Union[str, List[str]],
-                                y_col: str,
-                                color_col: str,
-                                bins: int = 10, **kwargs):
-        style = self.style | kwargs
-
-        cmap = plt.colormaps['cool']
-        colors = cmap(np.linspace(0, 1, bins))
-
-        d_min, d_max = self.data[color_col].min(), self.data[color_col].max()
-        limits = np.linspace(d_min, d_max, bins + 1)
-
-        if not isinstance(x_cols, list):
-            x_cols = [x_cols]
-
-        self.shared_ax = 'Y'
-        self.names_col_x = x_cols
-        self.names_col_y = [y_col]
-
-        for i, _x in enumerate(x_cols):
-            plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
-
-            for num in range(bins):
-                lo = limits[num]
-                hi = limits[num + 1]
-                filt = (self.data[color_col] >= lo) & (
-                    self.data[color_col] < hi)
-                data_subset = self.data[filt]
-                if data_subset.empty:
-                    continue
-                plt.plot(data_subset[_x], data_subset[y_col],
-                         color=colors[num],
-                         label=f'{color_col}: {lo:.3f} - {hi:.3f}',
-                         **style)
 
         self._synchronize_axes_scales()
 
@@ -245,6 +220,21 @@ class VisualiserBigData:
                  show: bool = True,
                  file_name: str = None,
                  close: bool = False, **kwargs):
+        """
+        Оформить построенные графики: подписи, легенда, заголовок, сетка.
+
+        Args:
+            x_labels: подписи оси X (по умолчанию — колонки последнего plot).
+            y_labels: подписи оси Y (по умолчанию — колонки последнего plot).
+            legend (bool): показать общую легенду без дублей.
+            title (str | List[str]): заголовок; список — заголовок
+                на каждый подграфик.
+            grid (bool): показывать сетку.
+            show (bool): вызвать plt.show().
+            file_name (str, optional): путь для сохранения рисунка.
+            close (bool): закрыть рисунок после отображения.
+            **kwargs: дополнительные аргументы plt.savefig().
+        """
         axes = [ax for ax in plt.gcf().get_axes()
                 if not hasattr(ax, '_colorbar')]
 
@@ -279,13 +269,14 @@ class VisualiserBigData:
                         labels.append(l)
                         seen.add(l)
             if handles:
-                fig.legend(handles, labels)
+                plt.gcf().legend(handles, labels)
 
         if isinstance(title, list):
             for i, ax in enumerate(axes):
                 ax.set_title(title[i] if i < len(title) else title[-1])
         else:
-            plt.suptitle(title, fontsize=20)
+            # plt.suptitle(title, fontsize=14)
+            plt.suptitle(title)
 
         self._synchronize_axes_scales()
 
@@ -297,6 +288,12 @@ class VisualiserBigData:
             plt.close()
 
     def _synchronize_axes_scales(self):
+        """
+        Синхронизировать масштабы осей всех подграфиков текущей фигуры.
+
+        При shared_ax='X' общей становится ось X, иначе — ось Y.
+        Colorbar из обработки исключаются.
+        """
         axes = [ax for ax in plt.gcf().get_axes()
                 if not hasattr(ax, '_colorbar')]
         if not axes:

@@ -46,8 +46,8 @@ def demo_themes():
 # 2. VisualiserBigData
 # ──────────────────────────────────────────────
 
-def demo_visualiser_plot():
-    """VisualiserBigData.plot — простой график."""
+def demo_visualiser_overlay():
+    """VisualiserBigData.plot(split_ax='Y') — кривые на одной оси."""
     data = pd.DataFrame({
         'x1': np.linspace(0, 10, 50),
         'x2': np.linspace(0, 10, 50) ** 1.2,
@@ -60,15 +60,16 @@ def demo_visualiser_plot():
 
     v = VisualiserBigData(data)
     v.set_style(markersize=5, alpha=0.7)
-    v.plot('x1', ['y1', 'y2'], labels=['Случайное блуждание', 'Синус'])
+    v.plot('x1', ['y1', 'y2'], labels=['Случайное блуждание', 'Синус'],
+                split_ax='Y')
     v.decorate(title='Несколько кривых на одном графике', show=False)
-    plt.savefig(f'{IMG_DIR}/demo_visualiser_plot.png', dpi=100)
+    plt.savefig(f'{IMG_DIR}/demo_visualiser_overlay.png', dpi=100)
     plt.close()
-    print(f'  ✓ {IMG_DIR}/demo_visualiser_plot.png')
+    print(f'  ✓ {IMG_DIR}/demo_visualiser_overlay.png')
 
 
 def demo_visualiser_multiplot():
-    """VisualiserBigData.multiplot — несколько подграфиков."""
+    """VisualiserBigData.plot — несколько подграфиков."""
     data = pd.DataFrame({
         'x1': np.linspace(0, 10, 50),
         'x2': np.linspace(0, 5, 50),
@@ -78,7 +79,7 @@ def demo_visualiser_multiplot():
     set_style('aqua')
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.6)
-    v.multiplot(['x1', 'x2'], ['y'], labels=['по x1', 'по x2'], split_ax='Y')
+    v.plot(['x1', 'x2'], ['y'], labels=['по x1', 'по x2'], split_ax='Y')
     v.decorate(title='Множественные подграфики', show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_multiplot.png', dpi=100)
     plt.close()
@@ -86,7 +87,7 @@ def demo_visualiser_multiplot():
 
 
 def demo_visualiser_by_group():
-    """VisualiserBigData.multiplot_by_group — группировка линий."""
+    """VisualiserBigData.plot_by_group — группировка линий."""
     np.random.seed(42)
     data = pd.DataFrame({
         'x': np.tile(np.linspace(0, 5, 20), 3),
@@ -97,7 +98,7 @@ def demo_visualiser_by_group():
     set_style('mars')
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='+', markersize=8, alpha=0.5)
-    v.multiplot_by_group('x', 'y', 'group')
+    v.plot_by_group('x', 'y', 'group')
     v.decorate(legend=True, title='Группировка кривых по категориям',
                show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_by_group.png', dpi=100)
@@ -120,7 +121,8 @@ def demo_visualiser_colored():
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.7)
 
-    v.plot_discrete_colored('x', 'y', 'cat')
+    v.plot_by_group('x', 'y', gr_col='cat',
+                         colors=['red', 'green', 'blue'])
     decorate_plot(title='Дискретная раскраска по категориям', show=False)
     plt.savefig(f'{IMG_DIR}/demo_discrete_colored.png', dpi=100)
     plt.close()
@@ -131,12 +133,6 @@ def demo_visualiser_colored():
     plt.savefig(f'{IMG_DIR}/demo_scatter_colored.png', dpi=100)
     plt.close()
     print(f'  ✓ {IMG_DIR}/demo_scatter_colored.png')
-
-    v.plot_continuous_colored('x', 'y', 'z', bins=6)
-    decorate_plot(title='Непрерывная раскраска по значению', show=False)
-    plt.savefig(f'{IMG_DIR}/demo_continuous_colored.png', dpi=100)
-    plt.close()
-    print(f'  ✓ {IMG_DIR}/demo_continuous_colored.png')
 
 
 # ──────────────────────────────────────────────
@@ -258,7 +254,7 @@ def demo_visualiser_bigdata():
     labels_y = [r'$\Delta R$', r'$\Delta\varepsilon$',
                 r'$\Delta\theta$', r'$\Delta\dot R$']
 
-    v.multiplot(cols_x, cols_y, labels=labels_y, split_ax='Y')
+    v.plot(cols_x, cols_y, labels=labels_y, split_ax='Y')
     v.decorate(
         x_labels=[r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$'],
         y_labels=labels_y,
@@ -277,7 +273,7 @@ if __name__ == '__main__':
     print('Запуск примеров amazing_plot...\n')
 
     demo_themes()
-    demo_visualiser_plot()
+    demo_visualiser_overlay()
     demo_visualiser_multiplot()
     demo_visualiser_by_group()
     demo_visualiser_colored()
