@@ -35,7 +35,7 @@ set_style('aqua')
 v = VisualiserBigData(data)
 v.set_style(markersize=4, alpha=0.5)
 
-v.multiplot(
+v.plot(
     ['r', 'epsilon', 'theta'],
     ['dR', 'dEpsilon'],
     split_ax='Y',
@@ -78,20 +78,20 @@ set_style('vacuum')        # чистый лист
 
 Центральный класс для визуализации данных из `pd.DataFrame`.
 
-### 2.1. Простой график
+### 2.1. Несколько кривых на одной оси
 
 ```python
 v = VisualiserBigData(data)
-v.plot('x_col', 'y_col')
+v.plot('x_col', ['y1', 'y2'], split_ax='Y')
 v.decorate(title='Заголовок')
 ```
 
-![Несколько кривых на одном графике](img/demo_visualiser_plot.png)
+![Несколько кривых на одном графике](img/demo_visualiser_overlay.png)
 
 ### 2.2. Множественные подграфики
 
 ```python
-v.multiplot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], split_ax='Y')
+v.plot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], split_ax='Y')
 v.decorate(legend=True)
 ```
 
@@ -102,7 +102,7 @@ v.decorate(legend=True)
 ### 2.3. Группировка линий
 
 ```python
-v.multiplot_by_group('x', 'y', gr_col='group')
+v.plot_by_group('x', 'y', gr_col='group')
 v.decorate(legend=True)
 ```
 
@@ -110,8 +110,11 @@ v.decorate(legend=True)
 
 ### 2.4. Дискретная раскраска
 
+Цвета групп можно задать явно через `colors` (по умолчанию — палитра `hsv`):
+
 ```python
-v.plot_discrete_colored('x', 'y', colored_param='group')
+v.plot_by_group('x', 'y', gr_col='group',
+                colors=['red', 'green', 'blue'])
 ```
 
 ![Дискретная раскраска](img/demo_discrete_colored.png)
@@ -124,13 +127,19 @@ v.scatter_colored('x', 'y', colored_col='quality')
 
 ![Точечный график с раскраской](img/demo_scatter_colored.png)
 
-### 2.6. Непрерывная раскраска
+### 2.6. Гистограммы
 
 ```python
-v.plot_continuous_colored('x', 'y', color_col='quality', bins=6)
+v.set_hist(bins=25, alpha=0.5)
+v.hist(['x', 'y', 'z'], split_ax='Y')   # все распределения на одной оси
+v.hist(['x', 'y', 'z'])                 # подграфик на каждую колонку
+v.decorate(legend=True)
 ```
 
-![Непрерывная раскраска](img/demo_continuous_colored.png)
+Настройки (`bins`, `density`, `histtype`, `cumulative`, `log`, `stacked`,
+`alpha`) хранятся в классе и задаются через `set_hist()`.
+
+![Гистограммы](img/demo_visualiser_hist.png)
 
 ### 2.7. Декорирование
 

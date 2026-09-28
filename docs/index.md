@@ -32,5 +32,5 @@ v_ot = VisualiserBigData(data)
 # Построение графиков
 x_cols = ['r', 'epsilon', 'theta', 'r1']
 y_cols = ['dR', 'dEpsilon', 'dTheta', 'dR1']
-v_ot.multiplot(x_cols, y_cols)
+v_ot.plot(x_cols, y_cols)
 ```
