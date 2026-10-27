@@ -47,7 +47,7 @@ def demo_themes():
 # ──────────────────────────────────────────────
 
 def demo_visualiser_overlay():
-    """VisualiserBigData.plot(split_ax='Y') — кривые на одной оси."""
+    """VisualiserBigData.plot(shared_ax='Y') — кривые на одной оси."""
     data = pd.DataFrame({
         'x1': np.linspace(0, 10, 50),
         'x2': np.linspace(0, 10, 50) ** 1.2,
@@ -79,8 +79,9 @@ def demo_visualiser_multiplot():
     set_style('aqua')
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.6)
-    v.plot(['x1', 'x2'], ['y'], labels=['по x1', 'по x2'], shared_ax='Y')
-    v.decorate(title='Множественные подграфики', show=False)
+    v.plot(['x1', 'x2'], ['y'], shared_ax='Y')
+    v.decorate(x_labels=['по x1', 'по x2'],
+               title='Множественные подграфики', show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_multiplot.png', dpi=100)
     plt.close()
     print(f'  ✓ {IMG_DIR}/demo_visualiser_multiplot.png')
@@ -118,7 +119,7 @@ def demo_visualiser_hist():
 
     set_style('aqua')
     v = VisualiserBigData(data)
-    v.set_hist(bins=25, alpha=0.5)
+    v.set_hist_style(bins=25, alpha=0.5)
     v.hist(['x', 'y', 'z'], shared_ax='Y')
     v.decorate(legend=True, title='Сравнение распределений', show=False)
     plt.savefig(f'{IMG_DIR}/demo_visualiser_hist.png', dpi=100)

@@ -14,31 +14,48 @@ class VisualiserBigData:
         """
 ```
 
+## Общие параметры
+
+Методы построения графиков принимают необязательный параметр `ax`:
+
+- одна ось (`Axes`) — все данные рисуются на ней;
+- последовательность осей — данные раскладываются по переданным осям.
+
+Если `ax` не указан, используется текущая фигура matplotlib.
+
 ## Методы
 
 ### plot()
 
 Отрисовка нескольких наборов данных по нескольким осям.
 
-Если указать один `x_col` и `split_ax='Y'`, все кривые из `y_cols`
-будут построены на одной оси. Явное задание `split_ax='Y'` обязательно:
-при `split_ax=None` и одном `x_col` кривые разносятся по отдельным
-подграфикам.
+При одном `x_col` и нескольких `y_cols` с `shared_ax='Y'` все кривые
+рисуются на одной оси. При `shared_ax='X'` для каждой колонки `y`
+создаётся отдельный подграфик.
+
+Параметр `shared_ax` запоминается в объекте. Если передать `None`,
+останется режим предыдущего вызова; у нового объекта режим по умолчанию —
+`'Y'`. Чтобы поведение не зависело от предыдущих вызовов, задавайте
+`shared_ax` явно.
 
 ```python
-def plot(self, x_cols, y_cols, labels=None, split_ax=None, **kwargs):
+def plot(self, x_cols, y_cols, labels=None, shared_ax=None,
+         ax=None, **kwargs):
     """
     Args:
         x_cols (str | List[str]): колонка(и) для оси X
         y_cols (str | List[str]): колонка(и) для оси Y
-        labels: подписи графиков
-        split_ax: по какой оси группировать данные ('X' или 'Y')
+        labels: подписи графиков; по умолчанию имена колонок. При
+            shared_ax='X' задаются для x_cols, иначе — для y_cols
+        shared_ax ('X' | 'Y' | None): по какой оси группировать данные
+        ax (Axes | sequence[Axes], optional): готовые оси
         **kwargs: дополнительные параметры стиля
     """
 ```
 
 ```python
-v.plot('x_col', ['y1', 'y2'], split_ax='Y')  # кривые на одной оси
+v.plot('x_col', ['y1', 'y2'], shared_ax='Y')  # кривые на одной оси
+v.plot(['x1', 'x2'], ['y1', 'y2'], shared_ax='Y')  # подграфик на каждый x
 ```
 
 ### plot_by_group()
@@ -46,47 +63,55 @@ v.plot('x_col', ['y1', 'y2'], split_ax='Y')  # кривые на одной ос
 Построение сетки подграфиков с группировкой по значению колонки.
 
 ```python
-def plot_by_group(self, x_col, y_col, gr_col, **kwargs):
+def plot_by_group(self, x_col, y_col, gr_col, ax=None, **kwargs):
     """
     Args:
         x_col (str | List[str]): колонка(и) для оси X
         y_col (str | List[str]): колонка(и) для оси Y
         gr_col (str): колонка для группировки данных
         colors: цвета групп (по умолчанию hsv-палитра)
+        ax (Axes | sequence[Axes], optional): готовые оси
         **kwargs: параметры стиля
     """
 ```
+
+Пропуски в колонке группировки (`NaN`/`None`) не входят в группы:
+соответствующие строки рисуются отдельными серыми точками.
 
 ### hist()
 
 Построение гистограмм распределения значений колонок.
 
-По умолчанию на каждую колонку создаётся отдельный подграфик;
-при `split_ax='Y'` все колонки рисуются на одной оси (удобно сравнивать
-распределения).
+При `shared_ax='X'` все колонки рисуются на одной оси (удобно сравнивать
+распределения). При `shared_ax='Y'` для каждой колонки создаётся отдельный
+подграфик. Если передать `None`, останется режим предыдущего вызова;
+у нового объекта режим по умолчанию — `'Y'`.
 
 ```python
-def hist(self, cols, split_ax=None, labels=None, **kwargs):
+def hist(self, cols, shared_ax=None, labels=None, ax=None, **kwargs):
     """
     Args:
         cols (str | List[str]): колонка(и) для построения гистограмм
-        split_ax ('X' | 'Y' | None): 'Y' — наложить все колонки на одну ось
+        shared_ax ('X' | 'Y' | None): 'X' — наложить все колонки на одну
+            ось; 'Y' — подграфик на каждую колонку
         labels: подписи; по умолчанию имена колонок
+        ax (Axes | sequence[Axes], optional): готовые оси
         **kwargs: параметры plt.hist (bins, density, histtype и др.)
     """
 ```
 
 ```python
-v.hist(['y1', 'y2'], split_ax='Y')  # сравнение распределений
+v.hist(['y1', 'y2'], shared_ax='X')  # сравнение распределений
+v.hist(['y1', 'y2'], shared_ax='Y')  # отдельный подграфик на колонку
 ```
 
-### set_hist()
+### set_hist_style()
 
 Глобальные настройки гистограмм, сохраняются для следующих вызовов
 (по аналогии с `set_style()`).
 
 ```python
-def set_hist(self, **kwargs):
+def set_hist_style(self, **kwargs):
     """
     Args:
         **kwargs: bins, range, density, histtype, cumulative, log,
@@ -95,25 +120,84 @@ def set_hist(self, **kwargs):
 ```
 
 ```python
-v.set_hist(bins=30, density=True)
+v.set_hist_style(bins=30, density=True)
+```
+
+### plothist()
+
+Совмещённый график зависимости и горизонтальной гистограммы.
+
+Без `ax` создаётся пара осей: слева график, справа гистограмма. Если
+текущая фигура уже занята другими подграфиками, создаётся новая фигура.
+Повторные вызовы без `ax` переиспользуют созданные оси.
+
+Если передана одна ось, рядом с ней создаётся ось гистограммы. Ось
+гистограммы разделяет с графиком ось Y, но не X: по X у горизонтальной
+гистограммы откладывается количество. Если переданы две оси, они
+используются как график и гистограмма и связываются по Y.
+
+```python
+def plothist(self, x_col, y_col, hist_kwargs=None, ax=None, **kwargs):
+    """
+    Args:
+        x_col (str): колонка для оси X
+        y_col (str): колонка для оси Y и для гистограммы
+        hist_kwargs (dict, optional): параметры plt.hist
+        ax (Axes | sequence[Axes], optional): одна ось — рядом создаётся
+            ось гистограммы; две оси — график и гистограмма
+        **kwargs: параметры стиля графика
+    """
+```
+
+```python
+v.plothist('x', 'y')
+```
+
+### scatter_colored()
+
+Точечный график с раскраской точек по значениям числовой колонки.
+
+Для каждой колонки из `x_cols` создаётся отдельный подграфик; цвет точек
+задаётся шкалой `cmap='prism'`, справа добавляется colorbar.
+
+```python
+def scatter_colored(self, x_cols, y_col, colored_col, ax=None, **kwargs):
+    """
+    Args:
+        x_cols (str | List[str]): колонка(и) для оси X
+        y_col (str): колонка для оси Y
+        colored_col (str): колонка, по значениям которой красятся точки
+        ax (Axes | sequence[Axes], optional): готовые оси
+        **kwargs: дополнительные параметры стиля
+    """
+```
+
+```python
+v.scatter_colored('x', 'y', colored_col='quality')
 ```
 
 ### decorate()
 
-Оформление графика: подписи, заголовки, легенда, сохранение в файл.
+Оформление графика: подписи, заголовки, легенда, сетка, сохранение в файл.
+
+Сетка включается на всех оформляемых осях. Повторный вызов с
+`legend=True` заменяет общую легенду, созданную предыдущим вызовом,
+а не добавляет новую.
 
 ```python
-def decorate(self, x_labels=None, y_labels=None, legend=False, title='', 
-                 grid=True, show=True, file_name=None, close=False, **kwargs):
+def decorate(self, x_labels=None, y_labels=None, legend=False, title='',
+             grid=True, show=True, file_name=None, close=False, ax=None,
+             **kwargs):
     """
     Args:
         x_labels: подписи оси X
         y_labels: подписи оси Y
         legend: показать легенду
-        title: заголовок графика
+        title: заголовок графика; список — заголовок на каждый подграфик
         grid: показать сетку
         show: показать график
         file_name: имя файла для сохранения
         close: закрыть график после отображения
+        ax (Axes | sequence[Axes], optional): оформляемые оси
     """
 ```

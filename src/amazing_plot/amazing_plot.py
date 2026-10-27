@@ -49,14 +49,14 @@ class AmazingPatcher:
         plt.scatter = self.original_scatter
 
 
-def pplot(*args, **kwargs):
+def pplot(*args, ax=None, **kwargs):
     """Тот же plot(), с теми же интерфейсам, но с эффектом неонового свечения.
 
     Косяки:
         * не использовать аргумент "ms"!!!
     """
-    ax = plt.gca()
-    line, = ax.plot(*args, **kwargs)
+    target = plt.gca() if ax is None else ax
+    line, = target.plot(*args, **kwargs)
 
     color = line.get_color()
     linestyle = line.get_linestyle()
@@ -83,23 +83,23 @@ def pplot(*args, **kwargs):
     kwargs2['marker'] = marker
     kwargs2['markersize'] = markersize + 1.2 * GLOW_LAYER_2_WIDTH_MULTIPLIER
 
-    ax.plot(*args, **kwargs1)
-    ax.plot(*args, **kwargs2)
+    target.plot(*args, **kwargs1)
+    target.plot(*args, **kwargs2)
 
     return line
 
 
-def pscatter(x, y, **kwargs):
-    ax = plt.gca()
-    scatter = ax.scatter(x, y, **kwargs)
+def pscatter(x, y, ax=None, **kwargs):
+    target = plt.gca() if ax is None else ax
+    scatter = target.scatter(x, y, **kwargs)
 
     color = scatter.get_facecolor()[0]
     size = kwargs.get('s', 20)
 
-    ax.scatter(x, y,
-               s=size + GLOW_LAYER_1_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
-               color=color, alpha=GLOW_LAYER_1_ALPHA)
-    ax.scatter(x, y,
-               s=size + GLOW_LAYER_2_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
-               color=color, alpha=GLOW_LAYER_2_ALPHA)
+    target.scatter(x, y,
+                   s=size + GLOW_LAYER_1_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
+                   color=color, alpha=GLOW_LAYER_1_ALPHA)
+    target.scatter(x, y,
+                   s=size + GLOW_LAYER_2_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
+                   color=color, alpha=GLOW_LAYER_2_ALPHA)
     return scatter

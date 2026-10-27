@@ -12,7 +12,7 @@ from itertools import product
 from cycler import cycler, Cycler
 
 
-FIG_SIZE = (14, 10)
+FIG_SIZE = (14, 9)
 
 # --- Глобальные константы цветов ---
 
@@ -32,14 +32,14 @@ colors_blue = [
 
 colors_neon = [
     "#00FFFF",    # циан
+    "#ff3c00",    # красный
+    "#00ff00",    # зеленый
     "#b05cff",    # фиолетовый
     "#ffea00",    # ярко-желтый
-    "#ff2b2b",    # красный
     "#02b3ff",    # голубой
-    "#43ff43",    # зеленый
     "#ff8c00",    # оранжевый
     "#ff69b4",    # розовый
-    "#00ff7f",    # весенне-зеленый
+    "#74ffd7",    # весенне-зеленый
 ]
 
 colors_aqua = [

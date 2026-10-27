@@ -38,7 +38,7 @@ v.set_style(markersize=4, alpha=0.5)
 v.plot(
     ['r', 'epsilon', 'theta'],
     ['dR', 'dEpsilon'],
-    split_ax='Y',
+    shared_ax='Y',
 )
 v.decorate(legend=True, show=True)
 ```
@@ -82,7 +82,7 @@ set_style('vacuum')        # чистый лист
 
 ```python
 v = VisualiserBigData(data)
-v.plot('x_col', ['y1', 'y2'], split_ax='Y')
+v.plot('x_col', ['y1', 'y2'], shared_ax='Y')
 v.decorate(title='Заголовок')
 ```
 
@@ -91,11 +91,11 @@ v.decorate(title='Заголовок')
 ### 2.2. Множественные подграфики
 
 ```python
-v.plot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], split_ax='Y')
+v.plot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], shared_ax='Y')
 v.decorate(legend=True)
 ```
 
-Параметр `split_ax` определяет, по какой оси группировать подграфики: `'X'` или `'Y'`.
+Параметр `shared_ax` определяет, по какой оси группировать подграфики: `'X'` или `'Y'`.
 
 ![Множественные подграфики](img/demo_visualiser_multiplot.png)
 
@@ -130,14 +130,14 @@ v.scatter_colored('x', 'y', colored_col='quality')
 ### 2.6. Гистограммы
 
 ```python
-v.set_hist(bins=25, alpha=0.5)
-v.hist(['x', 'y', 'z'], split_ax='Y')   # все распределения на одной оси
-v.hist(['x', 'y', 'z'])                 # подграфик на каждую колонку
+v.set_hist_style(bins=25, alpha=0.5)
+v.hist(['x', 'y', 'z'], shared_ax='X')  # все распределения на одной оси
+v.hist(['x', 'y', 'z'], shared_ax='Y')  # подграфик на каждую колонку
 v.decorate(legend=True)
 ```
 
 Настройки (`bins`, `density`, `histtype`, `cumulative`, `log`, `stacked`,
-`alpha`) хранятся в классе и задаются через `set_hist()`.
+`alpha`) хранятся в классе и задаются через `set_hist_style()`.
 
 ![Гистограммы](img/demo_visualiser_hist.png)
 
