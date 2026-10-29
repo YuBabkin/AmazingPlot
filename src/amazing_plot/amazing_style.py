@@ -96,6 +96,7 @@ _base_theme = {
     'legend.loc': 'upper right',
     'font.family': 'sans-serif',
     'font.sans-serif': ['Roboto', 'Arial', 'DejaVu Sans'],
+    'font.size': 13,
     'axes.titlesize': 'large',
     'axes.labelsize': 'large',
     'xtick.labelsize': 'large',

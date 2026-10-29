@@ -16,6 +16,10 @@ SIZE_SUBPLOT = {
     4: (2, 2),
 }
 
+#TODO стоит добавить при сохранении графиков bbox_inches='tight'
+#TODO принт о том, что файл графика сохранён?
+#TODO  выставить  , dpi=100 при сохранении
+
 
 def _normalize_axes(ax):
     """Вернуть переданные оси в виде списка."""
@@ -478,7 +482,7 @@ class VisualiserBigData:
                  grid: bool = True,
                  show: bool = True,
                  file_name: str = None,
-                 close: bool = False, ax=None, **kwargs):
+                 close: bool = True, ax=None, **kwargs):
         """
         Оформить построенные графики: подписи, легенда, заголовок, сетка.
 
@@ -554,7 +558,7 @@ class VisualiserBigData:
         self._synchronize_axes_scales(axes)
 
         if file_name:
-            axes[0].figure.savefig(file_name, **kwargs)
+            axes[0].figure.savefig(file_name, bbox_inches='tight', **kwargs)
         if show:
             plt.show()
         if close:
