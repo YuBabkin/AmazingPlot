@@ -16,12 +16,10 @@ import matplotlib.pyplot as plt
 
 from amazing_plot import *
 
-# Корень проекта — родительская папка example/.
 ROOT_DIR = Path(__file__).resolve().parent.parent
 IMG_DIR = ROOT_DIR / 'img'
 IMG_DIR.mkdir(parents=True, exist_ok=True)
 
-# Данные, как в example/example.py
 DATA_PATH = ROOT_DIR / 'data' / 'example_data.csv'
 data = pd.read_csv(DATA_PATH, sep=';')
 
@@ -75,10 +73,11 @@ def demo_visualiser_overlay():
 
     v = VisualiserBigData(data)
     v.set_style(markersize=5, alpha=0.7)
-    v.plot('r', ['dR', 'dEpsilon'], labels=[r'$dR$', r'$d\varepsilon$'],
+    v.plot('r', ['dR', 'dEpsilon'], labels=[r'$\Delta R$', r'$\Delta \varepsilon$'],
                 shared_ax='Y')
-    v.decorate(title='Несколько кривых на одном графике', show=False,
+    v.decorate(title='Несколько данных на одном графике', show=False,
                file_name=f'{IMG_DIR}/demo_visualiser_overlay.png', close=True)
+
     print(f'  ✓ {IMG_DIR}/demo_visualiser_overlay.png')
 
 
@@ -89,13 +88,10 @@ def demo_visualiser_multiplot():
     y_cols = ['dR', 'dEpsilon', 'dTheta', 'dR1']
     y_tex = [r'$\Delta R$', r'$\Delta\varepsilon$', r'$\Delta\theta$', r'$\Delta\dot R$']
 
-
-
-
-    set_style('aqua')
+    set_style('mars')
     plt.figure(figsize=FIG_SIZE)
     v = VisualiserBigData(data)
-    v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.6)
+    v.set_style(linestyle='None', marker='.', markersize=6, alpha=0.4)
     v.plot(x_cols, y_cols, labels=y_tex, shared_ax='Y')
     v.decorate(x_labels=x_tex,
                y_labels=y_tex,
@@ -107,36 +103,26 @@ def demo_visualiser_multiplot():
 
 
 def demo_visualiser_by_group():
-    """VisualiserBigData.plot_by_group — группировка линий."""
+    """VisualiserBigData.plot_by_group() — группировка линий."""
     x_cols = ['r', 'epsilon', 'theta', 'r1']
     x_tex = [r'$R$', r'$\varepsilon$', r'$\theta$', r'$\dot R$']
     y_cols = ['dR']
     y_tex = [r'$\Delta R$']
 
-    set_style('mars')
+    set_style('dark_space')
     plt.figure(figsize=FIG_SIZE)
     v = VisualiserBigData(data)
     v.set_style(linestyle='None', marker='+', markersize=8, alpha=0.5)
-    v.plot_by_group(x_cols, y_cols, gr_col='group')
+    v.plot_by_group(x_cols, y_cols,
+                    gr_col='group',
+                    colors=['red', 'green', 'blue'])
     v.decorate(x_tex, y_tex,
                legend=True,
-               title='Группировка кривых по категориям',
+               title='Группировка кривых по категориям (plot_by_group)',
                file_name=f'{IMG_DIR}/demo_visualiser_by_group.png',
                show=False, close=True)
 
     print(f'  ✓ {IMG_DIR}/demo_visualiser_by_group.png')
-
-
-def demo_visualiser_hist():
-    """VisualiserBigData.hist — гистограммы распределений."""
-    set_style('aqua')
-    plt.figure(figsize=FIG_SIZE)
-    v = VisualiserBigData(data)
-    v.set_hist_style(bins=25, alpha=0.5)
-    v.hist(['dR', 'dEpsilon', 'dTheta'], shared_ax='Y')
-    v.decorate(legend=True, title='Сравнение распределений', show=False,
-               file_name=f'{IMG_DIR}/demo_visualiser_hist.png', close=True)
-    print(f'  ✓ {IMG_DIR}/demo_visualiser_hist.png')
 
 
 def demo_visualiser_colored():
@@ -151,21 +137,37 @@ def demo_visualiser_colored():
 
     v = VisualiserBigData(data)
 
-    v.set_style(linestyle='None', marker='o', markersize=6, alpha=0.7)
-    v.plot_by_group('r', 'dR', gr_col='group',
-                    colors=['red', 'green', 'blue'])
-    v.decorate(title='Дискретная раскраска по категориям',
-                    show=False, close=True,
-                    file_name=f'{IMG_DIR}/demo_discrete_colored.png')
-    print(f'  ✓ {IMG_DIR}/demo_discrete_colored.png')
-
     v.scatter_colored(x_cols, y_cols, colored_col='r1')
     v.decorate(x_tex, y_tex, legend=True,
-               title='Функция contiues$',
+               title='Функция scatter_colored$',
                file_name=f'{IMG_DIR}/demo_scatter_colored.png',
                show=False, close=True)
 
     print(f'  ✓ {IMG_DIR}/demo_scatter_colored.png')
+
+
+def demo_visualiser_hist():
+    """VisualiserBigData.hist — гистограммы распределений."""
+    set_style('aqua')
+    plt.figure(figsize=FIG_SIZE)
+    v = VisualiserBigData(data)
+
+    v.set_hist_style(bins=25, alpha=0.5, edgecolor='black')
+
+    v.hist(['dR', 'dEpsilon', 'dTheta'], shared_ax='X')
+    v.decorate(legend=True, title='Сравнение распределений',
+               file_name=f'{IMG_DIR}/demo_visualiser_hist_sharedX.png', close=True)
+
+    v.hist(['dR', 'dEpsilon', 'dTheta'], shared_ax='Y', show_norm=True)
+    v.decorate(title='Сравнение распределений',
+               file_name=f'{IMG_DIR}/demo_visualiser_hist_sharedY.png', close=True)
+
+    v.hist(['dR', 'dTheta'], shared_ax='X', show_norm=True)
+    v.decorate(legend=True, title='Гистограммы с наложенным нормальным законом', show=False,
+               file_name=f'{IMG_DIR}/demo_visualiser_hist_shared_norm.png', close=True)
+
+
+    print(f'  ✓ {IMG_DIR}/demo_visualiser_hist.png')
 
 
 # ──────────────────────────────────────────────
@@ -188,22 +190,27 @@ def demo_standalone():
     plot_df(df, 'x', 'y1')
     decorate_plot(title='Простой график', show=False,
                   file_name=f'{IMG_DIR}/demo_standalone_plot_df.png', close=True)
+
     print(f'  ✓ {IMG_DIR}/demo_standalone_plot_df.png')
 
-    plot_dual(df, 'x', 'y1', 'y2', title='График с двойной осью Y',
+    plot_dual(df, 'x', 'y1', 'y2', marker = 'o',
+              title='График с двойной осью Y',
               show=False)
     decorate_plot(title='График с двойной осью Y',
                   file_name=f'{IMG_DIR}/demo_standalone_plot_dual.png', close=True)
+
     print(f'  ✓ {IMG_DIR}/demo_standalone_plot_dual.png')
 
     plot_with_group(df, 'x', 'y1', 'cat')
     decorate_plot(title='Разделение кривых по группам', show=False,
                   file_name=f'{IMG_DIR}/demo_standalone_plot_with_group.png', close=True)
+
     print(f'  ✓ {IMG_DIR}/demo_standalone_plot_with_group.png')
 
     plot_with_start_label(df, 'x', 'y1')
     decorate_plot(title='Подпись первой точки на графике',
                   file_name=f'{IMG_DIR}/demo_standalone_start_label.png', close=True)
+
     print(f'  ✓ {IMG_DIR}/demo_standalone_start_label.png')
 
 
@@ -245,13 +252,11 @@ def demo_glow():
                       file_name=f'{IMG_DIR}/demo_glow_context.png', close=True)
     print(f'  ✓ {IMG_DIR}/demo_glow_context.png')
 
-    set_style('vacuum')
-
     patcher = AmazingPatcher()
     patcher.apply()
     # начало эффекта свечения
-    plt.plot(x, np.sin(x), '+', label='sin', markersize=6)
-    plt.plot(x, np.cos(x), '.', label='cos', markersize=6)
+    plt.plot(x, np.sin(x), '-+', label='sin', markersize=6)
+    plt.plot(x, np.cos(x), '-', label='cos', markersize=6)
     plt.title('Эффект свечения через AmazingPatcher')
     plt.legend()
     decorate_plot(title='Эффект свечения через AmazingPatcher',

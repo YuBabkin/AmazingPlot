@@ -1,0 +1,196 @@
+"""Smoke-тесты для amazing_plot.plot_data.VisualiserBigData.
+
+Графики строятся в неинтерактивном режиме Agg, файлы сохраняются
+во временный каталог pytest.
+"""
+
+import matplotlib
+
+matplotlib.use('Agg')
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import pytest
+
+from amazing_plot import set_style
+from amazing_plot.plot_data import VisualiserBigData
+
+
+@pytest.fixture(autouse=True)
+def _clean_state():
+    """Сбросить стиль и закрыть фигуры до и после каждого теста."""
+    set_style('white')
+    plt.close('all')
+    yield
+    plt.close('all')
+
+
+@pytest.fixture()
+def data():
+    rng = np.random.default_rng(0)
+    return pd.DataFrame({
+        'a': rng.normal(0, 1, 400),
+        'b': rng.normal(5, 2, 400),
+        'c': rng.normal(-3, 0.5, 400),
+        'g': np.tile(['g1', 'g2'], 200),
+    })
+
+
+def _norm_curves(ax):
+    """Линии нормального закона (у них больше двух точек)."""
+    return [line for line in ax.get_lines() if len(line.get_xdata()) > 2]
+
+
+def test_hist_show_norm_draws_curve_fill_and_params(data):
+    """show_norm=True: кривая, две заливки (±1σ, ±2σ) и подпись параметров."""
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20)
+
+    ax = plt.gca()
+    assert len(_norm_curves(ax)) == 1
+    assert len(ax.collections) == 2
+
+    fills = list(ax.collections)
+    assert 0 < fills[0].get_alpha() < fills[1].get_alpha() < 1
+
+    text = ax.texts[0].get_text()
+    assert f'{data["a"].mean():.3f}' in text
+    assert f'{data["a"].std(ddof=1):.3f}' in text
+
+
+def test_hist_show_norm_false_draws_only_histogram(data):
+    """show_norm=False: ни кривой, ни заливок, ни подписи."""
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20,
+                                 show_norm=False)
+
+    ax = plt.gca()
+    assert _norm_curves(ax) == []
+    assert list(ax.collections) == []
+    assert len(ax.texts) == 0
+    assert len(ax.patches) == 20
+
+
+def test_hist_shared_x_uses_single_axes(data):
+    """shared_ax='X': все гистограммы на одной оси."""
+    VisualiserBigData(data).hist(['a', 'b'], shared_ax='X', bins=10,
+                                 show_norm=False)
+
+    fig = plt.gcf()
+    assert len(fig.axes) == 1
+    assert len(fig.axes[0].patches) == 20
+
+
+def test_hist_same_scale_equalizes_limits(data):
+    """same_scale=True: одинаковые пределы X и Y на всех подграфиках."""
+    VisualiserBigData(data).hist(['a', 'b'], shared_ax='Y', bins=20,
+                                 same_scale=True, show_norm=False)
+
+    axes = plt.gcf().axes
+    assert len(axes) == 2
+    assert axes[0].get_xlim() == axes[1].get_xlim()
+    assert axes[0].get_ylim() == axes[1].get_ylim()
+
+
+def test_hist_curve_matches_histogram_edges(data):
+    """Кривая строится по тем же рёбрам бинов, что и столбцы."""
+    values = data['a'].to_numpy(dtype=float)
+    expected = np.histogram_bin_edges(values, bins=17)[[0, -1]]
+
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=17)
+
+    x = _norm_curves(plt.gca())[0].get_xdata()
+    assert x[0] == pytest.approx(expected[0])
+    assert x[-1] == pytest.approx(expected[1])
+
+
+def test_hist_curve_respects_range(data):
+    """Явный range передаётся в рёбра бинов кривой."""
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=8,
+                                 range=(-2, 2))
+
+    x = _norm_curves(plt.gca())[0].get_xdata()
+    assert x[0] == pytest.approx(-2)
+    assert x[-1] == pytest.approx(2)
+
+
+def test_hist_uses_hist_style(data):
+    """set_hist_style() влияет на число бинов."""
+    v = VisualiserBigData(data)
+    v.set_hist_style(bins=7)
+    v.hist(['a'], shared_ax='X', show_norm=False)
+    assert len(plt.gca().patches) == 7
+
+
+def test_plot_x_mode_single_x_labels_by_y(data):
+    """shared_ax='X', одна X: подписи берутся из колонок Y."""
+    VisualiserBigData(data).plot(['a'], ['b', 'c'], shared_ax='X')
+
+    axes = plt.gcf().axes
+    assert [ax.get_lines()[0].get_label() for ax in axes] == ['b', 'c']
+
+
+def test_plot_x_mode_single_x_custom_labels(data):
+    """Пользовательские подписи в режиме 'X' относятся к колонкам Y."""
+    VisualiserBigData(data).plot(['a'], ['b', 'c'], labels=['B', 'C'],
+                                 shared_ax='X')
+
+    axes = plt.gcf().axes
+    assert [ax.get_lines()[0].get_label() for ax in axes] == ['B', 'C']
+
+
+def test_plot_x_mode_multiple_x_labels_by_x(data):
+    """shared_ax='X', несколько X: подписи берутся из колонок X."""
+    VisualiserBigData(data).plot(['a', 'b'], ['c'], shared_ax='X')
+
+    ax = plt.gca()
+    assert [line.get_label() for line in ax.get_lines()] == ['a', 'b']
+
+
+def test_plot_y_mode_labels_by_y(data):
+    """shared_ax='Y': подписи по-прежнему берутся из колонок Y."""
+    VisualiserBigData(data).plot(['a', 'b'], ['c'], shared_ax='Y')
+
+    axes = plt.gcf().axes
+    assert [ax.get_lines()[0].get_label() for ax in axes] == ['c', 'c']
+
+
+def test_plot_by_group_draws_groups_and_missing(data):
+    """Каждая группа — своя кривая; строки с NaN в gr_col — серые точки."""
+    df = data.copy()
+    df.loc[df.index[:5], 'g'] = np.nan
+
+    VisualiserBigData(df).plot_by_group(['a', 'b'], 'c', 'g')
+
+    axes = plt.gcf().axes
+    assert len(axes) == 2
+    for ax in axes:
+        assert set(line.get_label() for line in ax.get_lines()) == {'g1', 'g2'}
+        colors = [tuple(line.get_color()) for line in ax.get_lines()]
+        assert colors[0] != colors[1]
+        assert len(ax.collections) == 1
+
+
+def test_scatter_colored_adds_colorbar(data):
+    """scatter_colored создаёт ось графика и ось colorbar."""
+    VisualiserBigData(data).scatter_colored(['a'], 'b', 'c')
+
+    assert len(plt.gcf().axes) == 2
+
+
+def test_scatter_colored_empty_x_cols_is_noop(data):
+    """Пустой x_cols не должен падать на plt.colorbar(None)."""
+    VisualiserBigData(data).scatter_colored([], 'a', 'b')
+
+    assert len(plt.gcf().axes) == 0
+
+
+def test_decorate_saves_file(data, tmp_path):
+    """decorate(file_name=...) сохраняет непустой файл."""
+    out = tmp_path / 'hist.png'
+
+    v = VisualiserBigData(data)
+    v.hist(['a'], bins=10)
+    v.decorate(file_name=str(out), show=False)
+
+    assert out.exists()
+    assert out.stat().st_size > 0

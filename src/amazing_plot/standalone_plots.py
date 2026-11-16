@@ -15,10 +15,12 @@ SIZE_SUBPLOT = {
     4: (2, 2),
 }
 
-DEFAULT_MARKER_SIZE = 8
-DEFAULT_MARKER = '+'
-DEFAULT_LINESTYLE = 'None'
-DEFAULT_ALPHA = 0.5
+DEFAULT_STYLE = {
+    'marker': '+',
+    'markersize': 8,
+    'linestyle': 'None',
+    'alpha': 0.5,
+}
 
 
 def _normalize_axes(ax):
@@ -30,8 +32,16 @@ def _normalize_axes(ax):
     return list(np.asarray(ax, dtype=object).flat)
 
 
+def _apply_default_style(kwargs):
+    """Дозаполнить параметры стиля значениями по умолчанию."""
+    for key, value in DEFAULT_STYLE.items():
+        kwargs.setdefault(key, value)
+    return kwargs
+
+
 def plot_df(data, x_col, y_col, ax=None, **kwargs):
     target = plt.gca() if ax is None else ax
+    _apply_default_style(kwargs)
     target.plot(data[x_col], data[y_col], **kwargs)
 
 
@@ -59,15 +69,15 @@ def plot_dual(data, x_col, y1_col, y2_col, title='',
         fig = ax1.figure
     ax2 = ax1.twinx()
 
-    ax1.plot(x_coords, data[y1_col], color=color1, label=y1_col,
-             linestyle='', marker='+', **args)
+    _apply_default_style(args)
+
+    ax1.plot(x_coords, data[y1_col], color=color1, label=y1_col, **args)
     ax1.set_xlabel(x_col)
     ax1.set_ylabel(y1_col, color=color1, fontsize=12)
     ax1.tick_params(axis="y", labelcolor=color1)
     ax1.grid(True, alpha=0.3)
 
-    ax2.plot(x_coords, data[y2_col], color=color2, label=y2_col,
-             linestyle='', marker='+', **args)
+    ax2.plot(x_coords, data[y2_col], color=color2, label=y2_col, **args)
     ax2.set_ylabel(y2_col, color=color2, fontsize=12)
     ax2.tick_params(axis="y", labelcolor=color2)
 
@@ -104,7 +114,8 @@ def plot_with_start_label(data, x_col, y_col,
         first_y = data[y_col].iloc[0]
 
     target = plt.gca() if ax is None else ax
-    target.plot(x_coords, y_coords, '+', **kwargs)
+    _apply_default_style(kwargs)
+    target.plot(x_coords, y_coords, **kwargs)
     target.set_xlabel(x_col)
     target.set_ylabel(y_col)
 
@@ -126,6 +137,7 @@ def plot_with_group(data, x_col, y_col, gr_col, ax=None, **kwargs):
         gr_col (str): столбец, по значениям которого будут группироваться данные
     """
     target = plt.gca() if ax is None else ax
+    _apply_default_style(kwargs)
     for gr in sorted(data[gr_col].unique()):
         dt = data[data[gr_col] == gr]
         target.plot(dt[x_col], dt[y_col], **kwargs)
@@ -145,6 +157,7 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
         x_cols = [x_cols]
 
     axes = _normalize_axes(ax)
+    _apply_default_style(kwargs)
     for gr in sorted(data[gr_col].unique()):
         dt = data[data[gr_col] == gr]
 
@@ -215,6 +228,23 @@ def decorate_plot(xlabel: str = None,
 
 def _normalize_limits(limits: Union[List[float], List[List[float]]],
                       n_axes: int, axis_name: str) -> List[List[float]]:
+    """Привести границы осей к списку из n_axes пар [min, max].
+
+    Принимает как одну пару границ, общую для всех осей, так и список
+    пар — по одной на каждую ось.
+
+    Args:
+        limits: пара границ [min, max] или список таких пар.
+        n_axes: число осей (подграфиков), для которых задаются пределы.
+        axis_name: имя параметра ('LIM_X' или 'LIM_Y') для текста ошибки.
+
+    Returns:
+        Список из n_axes пар границ.
+
+    Raises:
+        ValueError: если limits не является парой чисел и не содержит
+            ровно n_axes пар.
+    """
     values = np.asarray(limits, dtype=float)
     if values.ndim == 1 and values.shape == (2,):
         return [values.tolist()] * n_axes

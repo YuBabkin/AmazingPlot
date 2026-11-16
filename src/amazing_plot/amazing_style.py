@@ -44,11 +44,11 @@ colors_neon = [
 
 colors_aqua = [
     "#003D69",    # синий
-    "#ff5b0f",    # оранжевый
+    "#ff4800",    # оранжевый
     "#007600",    # зеленый
     "#8902ea",    # фиолетовый
     "#eff300",    # желтый
-    "#ff0000",    # красный
+    "#b60000",    # красный
     "#17becf",    # бирюзовый
     "#8c564b",    # коричневый
     "#e377c2",    # розовый
@@ -172,6 +172,8 @@ mars_theme = {
     'axes.labelcolor': COLOR_MARS_THEME_LABEL,
     'xtick.color': COLOR_MARS_THEME_LABEL,
     'ytick.color': COLOR_MARS_THEME_LABEL,
+    'xtick.major.size': 0.0,
+    'ytick.major.size': 0.0,
     'grid.color': COLOR_WHITE,
     'grid.alpha': 1.0,
     'text.color': COLOR_MARS_THEME_TEXT,
@@ -197,6 +199,8 @@ dark_space_theme = {
     'axes.labelcolor': COLOR_SPACE_THEME_DARK_VIOLET,
     'xtick.color': COLOR_SPACE_THEME_DARK_VIOLET,
     'ytick.color': COLOR_SPACE_THEME_DARK_VIOLET,
+    'xtick.major.size': 0.0,
+    'ytick.major.size': 0.0,
     'grid.color': COLOR_SPACE_THEME_DARK_VIOLET,
     'grid.linewidth': 1.0,
     'grid.alpha': 1.0,
@@ -224,6 +228,8 @@ contrast_theme = {
     'axes.labelcolor': COLOR_BLACK,
     'xtick.color': COLOR_BLACK,
     'ytick.color': COLOR_BLACK,
+    'xtick.major.size': 0.0,
+    'ytick.major.size': 0.0,
     'grid.color': COLOR_GRAY,
     'grid.alpha': 1.0,
     'text.color': COLOR_BLACK,
@@ -255,6 +261,16 @@ vacuum_theme = {
     'axes.prop_cycle': cycler('color', colors_blue),
 }
 
+# --- Словарь готовых палитр цветов ---
+
+ALL_PALETTES = {
+    "blue": colors_blue,
+    "neon": colors_neon,
+    "aqua": colors_aqua,
+    "red": colors_red,
+    "gray": colors_gray,
+}
+
 # --- Словарь доступных тем ---
 
 ALL_THEMES = {
@@ -271,14 +287,30 @@ def set_plt_params(**kwargs):
     plt.rcParams.update(**kwargs)
 
 
+def _as_step_values(value):
+    """Значение стиля как список шагов.
+
+    Строка и скаляр считаются одним шагом, последовательность
+    (список, кортеж, массив) — несколькими.
+    """
+    if isinstance(value, str):
+        return [value]
+    try:
+        return list(value)
+    except TypeError:
+        return [value]
+
+
 def set_style(theme: str) -> None:
     """ Устанавливает тему оформления графиков.
 
     Применяет ко всем последующим графикам набор параметров matplotlib
     (цвета, фон, сетка, подписи осей и т.д.) из словаря выбранной темы.
+    Цикл цветов линий задаётся отдельно функцией set_cycle().
 
-    :param theme: название темы. Доступные темы: white, aqua, mars,
-                  dark_space, contrast, vacuum.
+    :param theme: название темы.
+                  Доступные темы: white, aqua, mars, dark_space, contrast, vacuum.
+    :raises TypeError: если theme не является строкой
     :raises ValueError: если тема с таким названием не найдена
     :return: None
 
@@ -286,14 +318,15 @@ def set_style(theme: str) -> None:
 
         from amazing_plot import set_style, set_cycle
 
-        set_style('aqua')                        # выбрать тему оформления
-        set_cycle(['red', 'blue'])               # задать свои цвета линий
-
-        plt.plot(x, y1, label='первый график')
-        plt.plot(x, y2, label='второй график')
-        plt.legend()
-        plt.show()
+        set_style('aqua')                     # выбрать тему оформления
+        set_cycle('neon')                     # готовая палитра цветов
+        set_cycle(['black', 'gray', 'red'])   # произвольные цвета
     """
+    if not isinstance(theme, str):
+        raise TypeError(
+            f'Название темы должно быть строкой, получено {type(theme).__name__}. '
+            'Для установки цикла цветов используйте set_cycle()'
+        )
     if theme not in ALL_THEMES:
         raise ValueError(
             f"Тема '{theme}' не найдена. "
@@ -302,23 +335,45 @@ def set_style(theme: str) -> None:
     plt.rcParams.update(ALL_THEMES[theme])
 
 
-def set_cycle(cycle) -> None:
-    """ Устанавливает цикл стилей графиков.
+def set_cycle(cycle: str | list[str] | list[dict] | Cycler) -> None:
+    """ Устанавливает цикл цветов или стилей графиков.
 
     :param cycle: одно из:
+        - название готовой палитры из ALL_PALETTES: 'blue', 'neon', 'aqua',
+          'red', 'gray';
         - список цветов, например ['red', 'blue'] или colors_blue;
         - список словарей стилей, например
           [{'color': 'red', 'marker': 'o', 'linestyle': '-'},
            {'color': 'blue', 'marker': 's', 'linestyle': '--'}]
           (значение-список внутри словаря разворачивается в несколько шагов);
         - готовый объект cycler.Cycler.
+    :raises ValueError: если палитра не найдена или передан пустой список
+    :raises TypeError: если передан неподдерживаемый тип
+    :return: None
+
+    Пример использования::
+
+        from amazing_plot import set_cycle
+        from amazing_plot.amazing_style import colors_red
+
+        set_cycle('neon')                    # готовая палитра из файла
+        set_cycle(colors_red)                # готовая константа цветов
+        set_cycle(['black', 'gray', 'red'])  # произвольные цвета
     """
-    if isinstance(cycle, list):
-        if cycle and isinstance(cycle[0], dict):
+    if isinstance(cycle, str):
+        if cycle not in ALL_PALETTES:
+            raise ValueError(
+                f"Палитра '{cycle}' не найдена. "
+                f"Доступные палитры: {', '.join(ALL_PALETTES)}"
+            )
+        cycle = cycler('color', ALL_PALETTES[cycle])
+    elif isinstance(cycle, list):
+        if not cycle:
+            raise ValueError('Список цветов не может быть пустым')
+        if isinstance(cycle[0], dict):
             steps = []
             for props in cycle:
-                norm = {k: ([v] if isinstance(v, str) else list(v))
-                        for k, v in props.items()}
+                norm = {k: _as_step_values(v) for k, v in props.items()}
                 for combo in product(*norm.values()):
                     steps.append(dict(zip(norm.keys(), combo)))
 
@@ -333,5 +388,10 @@ def set_cycle(cycle) -> None:
             cycle = result
         else:
             cycle = cycler('color', cycle)
+    elif not isinstance(cycle, Cycler):
+        raise TypeError(
+            'Цикл должен быть названием палитры, списком цветов, '
+            'списком словарей стилей или объектом Cycler'
+        )
     plt.rcParams['axes.prop_cycle'] = cycle
 

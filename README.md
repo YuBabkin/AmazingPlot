@@ -65,6 +65,21 @@ set_style('dark_space')    # темная тема
 set_style('vacuum')        # чистый лист
 ```
 
+Цикл цветов линий задаётся отдельно через `set_cycle()` — именем готовой
+палитры (`blue`, `neon`, `aqua`, `red`, `gray`), списком цветов, списком
+словарей стилей или готовым `cycler.Cycler`:
+
+```python
+from amazing_plot import set_cycle
+
+set_cycle('neon')
+set_cycle(['black', 'gray', 'red'])
+set_cycle([
+    {'color': 'red',  'marker': '+', 'linestyle': '-'},
+    {'color': 'blue', 'marker': 'o', 'linestyle': '--'},
+])
+```
+
 ![white](img/theme_white.png)
 ![aqua](img/theme_aqua.png)
 ![mars](img/theme_mars.png)

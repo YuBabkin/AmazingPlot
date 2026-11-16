@@ -16,10 +16,6 @@ SIZE_SUBPLOT = {
     4: (2, 2),
 }
 
-#TODO стоит добавить при сохранении графиков bbox_inches='tight'
-#TODO принт о том, что файл графика сохранён?
-#TODO  выставить  , dpi=100 при сохранении
-
 
 def _normalize_axes(ax):
     """Вернуть переданные оси в виде списка."""
@@ -39,6 +35,67 @@ def _axis_for(axes, index):
             f'Передано {len(axes)} осей, требуется как минимум {index + 1}'
         )
     return axes[index]
+
+
+def _format_stat(value):
+    """Коротко отформатировать число для подписи на графике."""
+    if value and (abs(value) < 1e-2 or abs(value) >= 1e4):
+        return f'{value:.3g}'
+    return f'{value:.3f}'
+
+
+def _normal_params(values):
+    """Вычислить параметры нормального закона по входным данным.
+
+    Args:
+        values (array-like): значения выборки.
+
+    Returns:
+        tuple[float, float, int] | None: среднее, СКО (ddof=1) и объём
+        выборки после исключения неконечных значений; None, если данных
+        меньше двух или СКО не положительно.
+    """
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    n = len(values)
+    if n < 2:
+        return None
+
+    mu = float(np.mean(values))
+    sigma = float(np.std(values, ddof=1))
+    if not np.isfinite(mu) or not np.isfinite(sigma) or sigma <= 0:
+        return None
+    return mu, sigma, n
+
+
+def _normal_curve(params, edges, ax=None, density=False, **kwargs):
+    """Построить кривую нормального закона в масштабе гистограммы.
+
+    Args:
+        params (tuple[float, float, int]): среднее, СКО и объём выборки,
+            возвращённые функцией _normal_params.
+        edges (array-like): границы бинов гистограммы.
+        ax (Axes, optional): оси для отрисовки. Если не переданы,
+            кривая рисуется на текущих осях matplotlib.
+        density (bool): если True, строить плотность вероятности; иначе —
+            ожидаемые частоты для объёма выборки из params.
+        **kwargs: параметры plt.plot.
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: координаты x и y кривой.
+    """
+    mu, sigma, n = params
+    edges = np.asarray(edges, dtype=float)
+    x = np.linspace(edges[0], edges[-1], 256)
+    pdf = (np.exp(-0.5 * ((x - mu) / sigma) ** 2)
+           / (sigma * np.sqrt(2 * np.pi)))
+    y = pdf if density else pdf * n * np.mean(np.diff(edges))
+
+    if ax is not None:
+        ax.plot(x, y, **kwargs)
+    else:
+        plt.plot(x, y, **kwargs)
+    return x, y
 
 
 def _normalize_labels(labels, default, expected):
@@ -132,7 +189,8 @@ class VisualiserBigData:
             x_cols (str | List[str]): колонка(и) для оси X.
             y_cols (str | List[str]): колонка(и) для оси Y.
             labels: подписи кривых; по умолчанию имена колонок. При
-                shared_ax='X' задаются для x_cols, иначе — для y_cols.
+                shared_ax='X' — имена колонок X, если X-колонок несколько,
+                иначе имена колонок Y; при shared_ax='Y' — имена колонок Y.
             shared_ax ('X' | 'Y' | None): по какой оси группировать
                 подграфики; None — не менять режим предыдущего вызова
                 (по умолчанию 'Y').
@@ -157,11 +215,16 @@ class VisualiserBigData:
         self.names_col_x = x_cols
         self.names_col_y = y_cols
 
-        # несколько подписей на одну ось
+        # В режиме 'X' подграфик соответствует колонке Y: если кривых
+        # на нём несколько (несколько X), подписи берутся по x_cols,
+        # иначе у подграфика одна кривая и подпись — по y_cols.
         if self.shared_ax == 'X':
-            labels = _normalize_labels(labels, x_cols, len(x_cols))
+            labels_by_x = len(x_cols) > 1
+            label_cols = x_cols if labels_by_x else y_cols
         else:
-            labels = _normalize_labels(labels, y_cols, len(y_cols))
+            labels_by_x = False
+            label_cols = y_cols
+        labels = _normalize_labels(labels, label_cols, len(label_cols))
 
         if self.shared_ax == 'X':
             for i, _x in enumerate(x_cols):
@@ -170,7 +233,8 @@ class VisualiserBigData:
                         target = plt.subplot(*SIZE_SUBPLOT[len(y_cols)], j + 1)
                     else:
                         target = _axis_for(axes, j)
-                    target.plot(self.data[_x], self.data[_y], label=labels[i],
+                    label = labels[i] if labels_by_x else labels[j]
+                    target.plot(self.data[_x], self.data[_y], label=label,
                                 **style)
         else:
             for i, _x in enumerate(x_cols):
@@ -232,6 +296,12 @@ class VisualiserBigData:
         if colors is None:
             cmap = plt.colormaps['hsv']
             colors = cmap(np.linspace(0, 1, len(groups)))
+        group_colors = [colors[num % len(colors)]
+                        for num in range(len(groups))]
+
+        # Срезы по группам считаем один раз, а не в цикле по подграфикам.
+        group_data = [(gr, self.data[self.data[gr_col] == gr])
+                      for gr in groups]
 
         missing = self.data[self.data[gr_col].isna()]
         missing_style = {
@@ -249,10 +319,9 @@ class VisualiserBigData:
                         target = plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
                     else:
                         target = _axis_for(axes, j)
-                    for num, gr in enumerate(groups):
-                        df = self.data[self.data[gr_col] == gr]
+                    for (gr, df), color in zip(group_data, group_colors):
                         target.plot(df[_x], df[_y], label=gr,
-                                    color=colors[num % len(colors)], **style)
+                                    color=color, **style)
                     if not missing.empty:
                         target.scatter(missing[_x], missing[_y],
                                        **missing_style)
@@ -263,17 +332,17 @@ class VisualiserBigData:
                         target = plt.subplot(*SIZE_SUBPLOT[len(x_col)], i + 1)
                     else:
                         target = _axis_for(axes, i)
-                    for num, gr in enumerate(groups):
-                        df = self.data[self.data[gr_col] == gr]
+                    for (gr, df), color in zip(group_data, group_colors):
                         target.plot(df[_x], df[_y], label=gr,
-                                    color=colors[num % len(colors)], **style)
+                                    color=color, **style)
                     if not missing.empty:
                         target.scatter(missing[_x], missing[_y],
                                        **missing_style)
 
         self._synchronize_axes_scales(axes)
 
-    def hist(self, cols, shared_ax=None, labels=None, ax=None, **kwargs):
+    def hist(self, cols, shared_ax=None, labels=None, ax=None,
+             same_scale=False, show_norm=False, **kwargs):
         """
         Построить гистограммы распределения значений колонок.
 
@@ -290,6 +359,11 @@ class VisualiserBigData:
             labels: подписи; по умолчанию имена колонок.
             ax (Axes | sequence[Axes], optional): готовые оси. Если
                 передана одна ось, все гистограммы рисуются на ней.
+            same_scale (bool): если True, на всех гистограммах выставляются
+                одинаковые пределы по осям X и Y. По умолчанию False.
+            show_norm (bool): если True, поверх каждой гистограммы рисуется
+                кривая нормального закона с заливкой ±1σ/±2σ и подписью
+                параметров (среднее и СКО). По умолчанию True.
             **kwargs: параметры plt.hist (bins, density, histtype и др.).
         """
         hist_kwargs = self.hist_params | kwargs
@@ -303,24 +377,120 @@ class VisualiserBigData:
         if shared_ax == 'Y':
             self.shared_ax = 'Y'
 
-        y_name = 'density' if hist_kwargs.get('density') else 'count'
-        self.names_col_x = ['Значение']
+        # В режиме 'X' все гистограммы рисуются на одной оси — создаём
+        # её один раз, а не на каждую колонку.
+        shared_target = (plt.subplot(1, 1, 1)
+                         if axes is None and self.shared_ax == 'X' else None)
 
-        if self.shared_ax == 'X':
-            self.names_col_y = [y_name]
-            for label, col in zip(labels, cols):
-                target = plt.subplot(1, 1, 1) if axes is None else _axis_for(axes, 0)
-                target.hist(self.data[col], label=label, **hist_kwargs)
-        else:
-            self.names_col_y = [y_name] * len(cols)
-            for i, (label, col) in enumerate(zip(labels, cols)):
-                if axes is None:
-                    target = plt.subplot(*SIZE_SUBPLOT[len(cols)], i + 1)
+        # Прозрачность заливки под кривой нормального закона:
+        # в пределах ±1σ и ±2σ (заливка идёт до оси Y = 0).
+        fill_alpha_1sigma = 0.35
+        fill_alpha_2sigma = 0.15
+
+        for i, (label, col) in enumerate(zip(labels, cols)):
+            if axes is None:
+                if shared_target is not None:
+                    target = shared_target
                 else:
-                    target = _axis_for(axes, i)
-                target.hist(self.data[col], label=label, **hist_kwargs)
+                    target = plt.subplot(*SIZE_SUBPLOT[len(cols)], i + 1)
+            else:
+                target = _axis_for(axes, 0 if self.shared_ax == 'X' else i)
+
+            result = target.hist(self.data[col], label=label, **hist_kwargs)
+            if isinstance(result, tuple):
+                _, bin_edges, patches = result
+                edges = np.asarray(bin_edges, dtype=float)
+            else:
+                patches = result
+                edges = None
+            if not show_norm:
+                continue
+
+            # Для накопленных, логарифмических и сгруппированных гистограмм
+            # нормальное приближение не строится.
+            if (hist_kwargs.get('cumulative') or hist_kwargs.get('log')
+                    or hist_kwargs.get('stacked')):
+                continue
+
+            values = np.asarray(self.data[col], dtype=float)
+            values = values[np.isfinite(values)]
+
+            params = _normal_params(values)
+            if params is None:
+                continue
+            mu, sigma, n = params
+
+            # Кривая нормального закона в масштабе гистограммы. Рёбра бинов
+            # берём у matplotlib — они точно совпадают со столбцами и не
+            # требуют повторного прохода по данным.
+            if edges is None or edges.size < 2:
+                edges = np.histogram_bin_edges(
+                    values, bins=hist_kwargs.get('bins', 50),
+                    range=hist_kwargs.get('range'))
+            # Цвет кривой и заливки — как у столбцов гистограммы.
+            color = None
+            if len(patches):
+                patch = patches[0]
+                color = patch.get_facecolor()
+                if len(color) == 4 and color[3] == 0:
+                    color = patch.get_edgecolor()
+                elif len(color) == 4:
+                    color = color[:3] + (1.0,)
+
+            x, y = _normal_curve(
+                params, edges, ax=target,
+                density=hist_kwargs.get('density'),
+                color=color, linewidth=2, marker='')
+
+            # Дальние полосы (±2σ) рисуем первыми, ближние (±1σ) — поверх них.
+            for n_sigma, alpha in ((2, fill_alpha_2sigma),
+                                   (1, fill_alpha_1sigma)):
+                mask = np.abs(x - mu) <= n_sigma * sigma
+                target.fill_between(x[mask], y[mask], 0,
+                                    color=color, alpha=alpha, linewidth=0)
+
+            # Подпись параметров нормального закона: у каждой гистограммы
+            # свой текст, поэтому при совмещении они идут столбиком.
+            n_texts = sum(1 for text in target.texts
+                          if text.get_gid() == 'norm_params')
+            target.text(0.02, 0.97 - 0.17 * n_texts,
+                        f'$\\mu$ = {_format_stat(mu)}\n'
+                        f'$\\sigma$ = {_format_stat(sigma)}\n'
+                        f'$N$ = {n}',
+                        transform=target.transAxes, ha='left', va='top',
+                        fontsize=9, gid='norm_params',
+                        bbox=dict(boxstyle='round,pad=0.3', facecolor='white',
+                                  alpha=0.75, edgecolor='none'))
 
         self._synchronize_axes_scales(axes)
+
+        if same_scale:
+            self._equalize_hist_scales(axes)
+
+
+    @staticmethod
+    def _equalize_hist_scales(axes=None):
+        """Выставить одинаковые пределы X и Y на всех гистограммах.
+
+        Если оси не переданы, используются все оси текущей фигуры
+        (кроме colorbar).
+        """
+        if axes is None:
+            axes = [ax for ax in plt.gcf().get_axes()
+                    if not hasattr(ax, '_colorbar')]
+        if len(axes) < 2:
+            return
+
+        x_limits = [ax.get_xlim() for ax in axes]
+        y_limits = [ax.get_ylim() for ax in axes]
+        x_min = min(lo for lo, _ in x_limits)
+        x_max = max(hi for _, hi in x_limits)
+        y_min = min(lo for lo, _ in y_limits)
+        y_max = max(hi for _, hi in y_limits)
+
+        for ax in axes:
+            ax.set_xlim(x_min, x_max)
+            ax.set_ylim(y_min, y_max)
 
     def plothist(self, x_col: str, y_col: str, hist_kwargs=None, ax=None, **kwargs):
         """
@@ -469,6 +639,9 @@ class VisualiserBigData:
                 c=self.data[colored_col], cmap=cmap, **style
             )
 
+        if mappable is None:
+            return
+
         if axes is None:
             plt.colorbar(mappable, label='Значение показателя')
         else:
@@ -558,7 +731,10 @@ class VisualiserBigData:
         self._synchronize_axes_scales(axes)
 
         if file_name:
-            axes[0].figure.savefig(file_name, bbox_inches='tight', **kwargs)
+            save_kwargs = {'bbox_inches': 'tight', 'dpi': 100}
+            save_kwargs.update(kwargs)
+            axes[0].figure.savefig(file_name, **save_kwargs)
+            print(f'График сохранён: {file_name}')
         if show:
             plt.show()
         if close:
