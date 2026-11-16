@@ -170,6 +170,23 @@ def demo_visualiser_hist():
     print(f'  ✓ {IMG_DIR}/demo_visualiser_hist.png')
 
 
+def demo_visualiser_plothist():
+    """VisualiserBigData.plothist — график зависимости и гистограмма."""
+    set_style('white')
+    plt.figure(figsize=FIG_SIZE)
+
+    v = VisualiserBigData(data)
+    v.set_style(markersize=5, alpha=0.6)
+    v.set_hist_style(bins=30, alpha=0.5)
+    v.plothist('r', 'dR')
+    v.decorate(title='График зависимости и гистограмма распределения',
+               show=False,
+               file_name=f'{IMG_DIR}/demo_visualiser_plothist.png',
+               close=True)
+
+    print(f'  ✓ {IMG_DIR}/demo_visualiser_plothist.png')
+
+
 # ──────────────────────────────────────────────
 # 3. Standalone-функции
 # ──────────────────────────────────────────────
@@ -315,6 +332,7 @@ if __name__ == '__main__':
     demo_visualiser_by_group()
     demo_visualiser_hist()
     demo_visualiser_colored()
+    demo_visualiser_plothist()
     demo_standalone()
     demo_standalone_multiplot()
     demo_glow()

@@ -492,7 +492,8 @@ class VisualiserBigData:
             ax.set_xlim(x_min, x_max)
             ax.set_ylim(y_min, y_max)
 
-    def plothist(self, x_col: str, y_col: str, hist_kwargs=None, ax=None, **kwargs):
+    def plothist(self, x_col: str, y_col: str, bins=None,
+                 hist_kwargs=None, ax=None, **kwargs):
         """
         Совмещённый график зависимости и гистограммы.
 
@@ -509,6 +510,8 @@ class VisualiserBigData:
         Args:
             x_col (str): колонка для оси X.
             y_col (str): колонка для оси Y и для гистограммы.
+            bins (int | sequence, optional): число бинов или границы бинов
+                для гистограммы; переопределяет self.hist_params['bins'].
             hist_kwargs (dict, optional): параметры plt.hist.
             ax (Axes | sequence[Axes], optional): одна ось — рядом с ней
                 создаётся ось для гистограммы; две оси — используются как
@@ -517,6 +520,8 @@ class VisualiserBigData:
         """
         style = self.style | kwargs
         hist_params = self.hist_params | (hist_kwargs or {})
+        if bins is not None:
+            hist_params['bins'] = bins
         hist_params['orientation'] = 'horizontal'
 
         self.shared_ax = 'Y'
