@@ -6,7 +6,6 @@
 Результаты сохраняются в папку img/.
 """
 
-import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -14,14 +13,25 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-from amazing_plot import *
+from amazing_plot import (
+    AmazingPatcher,
+    VisualiserBigData,
+    decorate_plot,
+    multiplot_by_group,
+    plot_df,
+    plot_dual,
+    plot_with_group,
+    plot_with_start_label,
+    set_style,
+    use_amazing_plot,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 IMG_DIR = ROOT_DIR / 'img'
 IMG_DIR.mkdir(parents=True, exist_ok=True)
 
 DATA_PATH = ROOT_DIR / 'data' / 'example_data.csv'
-data = pd.read_csv(DATA_PATH, sep=';')
+data = VisualiserBigData.read_csv(DATA_PATH).data
 
 FIG_SIZE = [8, 5]
 
@@ -139,7 +149,7 @@ def demo_visualiser_colored():
 
     v.scatter_colored(x_cols, y_cols, colored_col='r1')
     v.decorate(x_tex, y_tex, legend=True,
-               title='Функция scatter_colored$',
+               title='Функция scatter_colored',
                file_name=f'{IMG_DIR}/demo_scatter_colored.png',
                show=False, close=True)
 
@@ -291,12 +301,12 @@ def demo_glow():
 def demo_visualiser_bigdata():
     """Комплексный пример — загрузка сгенерированных данных."""
     csv_path = ROOT_DIR / 'data' / 'example_data.csv'
-    if not os.path.exists(csv_path):
+    if not csv_path.exists():
         print('  ⚠ data/example_data.csv не найден. Сначала запусти:')
         print('     python3 -m example.generate_data')
         return
 
-    data = pd.read_csv(csv_path, sep=';')
+    data = VisualiserBigData.read_csv(csv_path).data
 
     set_style('white')
     plt.figure(figsize=FIG_SIZE)

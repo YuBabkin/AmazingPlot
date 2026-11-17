@@ -8,12 +8,17 @@ import numpy as np
 import matplotlib.pyplot as plt
 from typing import List, Union
 
-SIZE_SUBPLOT = {
-    1: (1, 1),
-    2: (2, 1),
-    3: (3, 1),
-    4: (2, 2),
-}
+from ._layout import (
+    SUBPLOT_LAYOUT,
+    axis_for,
+    new_subplot,
+    normalize_axes as _normalize_axes,
+    validate_columns,
+    visible_axes,
+)
+
+# Устаревший публичный алиас, оставлен для совместимости.
+SIZE_SUBPLOT = SUBPLOT_LAYOUT
 
 DEFAULT_STYLE = {
     'marker': '+',
@@ -21,15 +26,6 @@ DEFAULT_STYLE = {
     'linestyle': 'None',
     'alpha': 0.5,
 }
-
-
-def _normalize_axes(ax):
-    """Вернуть переданные оси в виде списка."""
-    if ax is None:
-        return None
-    if hasattr(ax, 'plot'):
-        return [ax]
-    return list(np.asarray(ax, dtype=object).flat)
 
 
 def _apply_default_style(kwargs):
@@ -40,6 +36,7 @@ def _apply_default_style(kwargs):
 
 
 def plot_df(data, x_col, y_col, ax=None, **kwargs):
+    validate_columns(data, x_col, y_col)
     target = plt.gca() if ax is None else ax
     _apply_default_style(kwargs)
     target.plot(data[x_col], data[y_col], **kwargs)
@@ -57,6 +54,11 @@ def plot_dual(data, x_col, y1_col, y2_col, title='',
         y1_col - название колонки для левой оси Y
         y2_col - название колонки для правой оси Y
     """
+    required = [y1_col, y2_col]
+    if x_col != 'index':
+        required.append(x_col)
+    validate_columns(data, *required)
+
     if x_col == 'index':
         x_coords = data.index
     else:
@@ -99,6 +101,13 @@ def plot_with_start_label(data, x_col, y_col,
         y_col: столбец Y или 'index'
         time_format: формат времени для подписи
     """
+    required = ['time']
+    if x_col != 'index':
+        required.append(x_col)
+    if y_col != 'index':
+        required.append(y_col)
+    validate_columns(data, *required)
+
     if x_col == 'index':
         x_coords = data.index
         first_x = x_coords[0]
@@ -136,11 +145,13 @@ def plot_with_group(data, x_col, y_col, gr_col, ax=None, **kwargs):
         y_col (str):
         gr_col (str): столбец, по значениям которого будут группироваться данные
     """
+    validate_columns(data, x_col, y_col, gr_col)
+    kwargs.pop('label', None)
     target = plt.gca() if ax is None else ax
     _apply_default_style(kwargs)
     for gr in sorted(data[gr_col].unique()):
         dt = data[data[gr_col] == gr]
-        target.plot(dt[x_col], dt[y_col], **kwargs)
+        target.plot(dt[x_col], dt[y_col], label=gr, **kwargs)
 
 
 def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwargs):
@@ -156,6 +167,8 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
     if not isinstance(x_cols, list):
         x_cols = [x_cols]
 
+    validate_columns(data, *x_cols, y_col, gr_col)
+    kwargs.pop('label', None)
     axes = _normalize_axes(ax)
     _apply_default_style(kwargs)
     for gr in sorted(data[gr_col].unique()):
@@ -163,22 +176,15 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
 
         for i, _x in enumerate(x_cols):
             if axes is None:
-                target = plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
+                target = new_subplot(len(x_cols), i)
             else:
-                if len(axes) == 1:
-                    target = axes[0]
-                elif i >= len(axes):
-                    raise ValueError(
-                        f'Передано {len(axes)} осей, требуется как минимум {i + 1}'
-                    )
-                else:
-                    target = axes[i]
-            target.plot(dt[_x], dt[y_col], **kwargs)
+                target = axis_for(axes, i)
+            target.plot(dt[_x], dt[y_col], label=gr, **kwargs)
 
     if share:
         share_axes = axes
         if share_axes is None:
-            share_axes = plt.gcf().get_axes()
+            share_axes = visible_axes()
         if len(share_axes) > 1:
             for target in share_axes[1:]:
                 target.sharey(share_axes[0])
@@ -217,13 +223,15 @@ def decorate_plot(xlabel: str = None,
                 if not hasattr(target, '_colorbar'):
                     target.grid(True)
 
-    axes[0].figure.tight_layout()
+    for figure in {target.figure for target in axes}:
+        figure.tight_layout()
     if file_name:
         axes[0].figure.savefig(file_name)
     if show:
         plt.show()
     if close:
-        plt.close()
+        for figure in {target.figure for target in axes}:
+            plt.close(figure)
 
 
 def _normalize_limits(limits: Union[List[float], List[List[float]]],
@@ -270,7 +278,7 @@ def set_limits(
     """
     axes = _normalize_axes(ax)
     if axes is None:
-        axes = plt.gcf().get_axes()
+        axes = visible_axes()
     if not axes or (LIM_X is None and LIM_Y is None):
         return
 

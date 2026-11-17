@@ -25,13 +25,13 @@ poetry run pytest -v
 Запуск тестов для конкретного модуля:
 
 ```bash
-poetry run pytest tests/test_visualiser.py
+poetry run pytest tests/test_plot_data.py
 ```
 
 ## Запуск примеров
 
 ```bash
-poetry run python example/example.py
+poetry run python -m example.demo
 ```
 
 ## Добавление новой зависимости

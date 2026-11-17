@@ -20,19 +20,16 @@ pip install -e /путь/до/amazing_plot
 ## Быстрый старт
 
 ```python
-import pandas as pd
 from amazing_plot import *
 
 # 1. Сгенерировать данные для примеров
 # python3 -m example.generate_data
 
-data = pd.read_csv('data/example_data.csv', sep=';')
-
-# 2. Выбрать тему
+# 2. Прочитать CSV и выбрать тему
+v = VisualiserBigData.read_csv('data/example_data.csv')
 set_style('aqua')
 
 # 3. Визуализировать
-v = VisualiserBigData(data)
 v.set_style(markersize=4, alpha=0.5)
 
 v.plot(
@@ -132,7 +129,7 @@ v.plot_by_group('x', 'y', gr_col='group',
                 colors=['red', 'green', 'blue'])
 ```
 
-![Дискретная раскраска](img/demo_discrete_colored.png)
+![Дискретная раскраска](img/demo_visualiser_by_group.png)
 
 ### 2.5. Точечный график с раскраской
 
@@ -154,7 +151,7 @@ v.decorate(legend=True)
 Настройки (`bins`, `density`, `histtype`, `cumulative`, `log`, `stacked`,
 `alpha`) хранятся в классе и задаются через `set_hist_style()`.
 
-![Гистограммы](img/demo_visualiser_hist.png)
+![Гистограммы](img/demo_visualiser_hist_sharedX.png)
 
 ### 2.7. Декорирование
 
@@ -269,14 +266,14 @@ patcher.restore()
 python3 -m example.generate_data
 ```
 
-Создаёт `data/example_data.csv` (200 строк, 12 колонок) со структурой, полностью покрывающей все возможности визуализации: числовые ряды, категории, непрерывные признаки, временные метки.
+Создаёт `data/example_data.csv` (500 строк, 16 колонок) со структурой, полностью покрывающей все возможности визуализации: числовые ряды, категории, непрерывные признаки, временные метки.
 
 ---
 
 ## 6. Демонстрационные примеры
 
 ```bash
-python3 -m example.example
+python3 -m example.demo
 ```
 
 Собирает 20 изображений в `img/demo_*.png`, демонстрирующих все функции пакета.
@@ -285,7 +282,7 @@ python3 -m example.example
 
 ## Зависимости
 
-- Python ≥ 3.10
+- Python ≥ 3.13
 - matplotlib
 - numpy
 - pandas

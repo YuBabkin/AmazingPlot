@@ -138,6 +138,12 @@ def test_set_cycle_style_dicts_different_keys_raise():
         set_cycle([{'color': 'red'}, {'marker': 'o'}])
 
 
+def test_set_cycle_empty_style_dict_raises():
+    """Пустой словарь стилей — понятная ошибка."""
+    with pytest.raises(ValueError, match='Словари стилей'):
+        set_cycle([{}])
+
+
 def test_set_cycle_empty_list_raises():
     """Пустой список цветов — ошибка."""
     with pytest.raises(ValueError, match='не может быть пустым'):

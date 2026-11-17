@@ -6,7 +6,6 @@
 Дата: 2026-02-11 18:10
 """
 
-import numpy as np
 import matplotlib.pyplot as plt
 from itertools import product
 from cycler import cycler, Cycler
@@ -371,15 +370,29 @@ def set_cycle(cycle: str | list[str] | list[dict] | Cycler) -> None:
         if not cycle:
             raise ValueError('Список цветов не может быть пустым')
         if isinstance(cycle[0], dict):
+            if any(not isinstance(props, dict) for props in cycle):
+                raise TypeError(
+                    'Все элементы списка стилей должны быть словарями'
+                )
+            if any(not props for props in cycle):
+                raise ValueError('Словари стилей не могут быть пустыми')
+
+            keys = set(cycle[0])
+            if any(set(props) != keys for props in cycle):
+                raise ValueError(
+                    'Все словари стилей должны содержать одинаковый набор ключей'
+                )
+
             steps = []
             for props in cycle:
                 norm = {k: _as_step_values(v) for k, v in props.items()}
                 for combo in product(*norm.values()):
                     steps.append(dict(zip(norm.keys(), combo)))
 
-            step_keys = [frozenset(s) for s in steps]
-            if any(k != step_keys[0] for k in step_keys):
-                raise ValueError('Все словари стилей должны содержать одинаковый набор ключей')
+            if not steps:
+                raise ValueError(
+                    'Списки значений в словарях стилей не могут быть пустыми'
+                )
 
             result = None
             for key in steps[0]:

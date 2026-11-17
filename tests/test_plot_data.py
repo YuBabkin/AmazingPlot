@@ -242,3 +242,52 @@ def test_init_invalid_type_raises():
     """Неподдерживаемый тип данных вызывает TypeError."""
     with pytest.raises(TypeError):
         VisualiserBigData(42)
+
+
+def test_read_csv_with_delimiter(tmp_path):
+    """Явный delimiter не конфликтует с автоопределением разделителя."""
+    path = tmp_path / 'data.csv'
+    path.write_text('a;b\n1;2\n', encoding='utf-8')
+
+    v = VisualiserBigData.read_csv(path, delimiter=';')
+
+    assert v.data.columns.tolist() == ['a', 'b']
+
+
+def test_plot_more_than_four_columns(data):
+    """Для 5+ колонок раскладка строится динамически."""
+    df = pd.DataFrame({f'x{i}': data['a'] for i in range(6)})
+
+    VisualiserBigData(df).plot(
+        [f'x{i}' for i in range(6)], ['x0'], shared_ax='Y'
+    )
+
+    assert len(plt.gcf().axes) == 6
+
+
+def test_plot_by_group_rejects_empty_colors(data):
+    """Пустой список цветов — понятная ошибка."""
+    with pytest.raises(ValueError, match='colors'):
+        VisualiserBigData(data).plot_by_group('a', 'b', 'g', colors=[])
+
+
+def test_hist_sets_axis_names(data):
+    """hist() обновляет подписи осей для decorate()."""
+    v = VisualiserBigData(data)
+    v.hist(['a'], shared_ax='X', show_norm=False)
+    v.decorate(show=False, close=False)
+
+    ax = plt.gca()
+    assert ax.get_xlabel() == 'Значение'
+    assert ax.get_ylabel() == 'Количество'
+
+
+def test_decorate_keeps_existing_suptitle(data):
+    """decorate() без title не стирает заголовок фигуры."""
+    v = VisualiserBigData(data)
+    v.plot('a', 'b')
+    plt.gcf().suptitle('Ручной заголовок')
+
+    v.decorate(show=False, close=False)
+
+    assert plt.gcf()._suptitle.get_text() == 'Ручной заголовок'

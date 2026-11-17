@@ -103,7 +103,8 @@ def plot_by_group(self, x_col, y_col, gr_col, ax=None, **kwargs):
 у нового объекта режим по умолчанию — `'Y'`.
 
 ```python
-def hist(self, cols, shared_ax=None, labels=None, ax=None, **kwargs):
+def hist(self, cols, shared_ax=None, labels=None, ax=None,
+         same_scale=False, show_norm=False, **kwargs):
     """
     Args:
         cols (str | List[str]): колонка(и) для построения гистограмм
@@ -111,6 +112,8 @@ def hist(self, cols, shared_ax=None, labels=None, ax=None, **kwargs):
             ось; 'Y' — подграфик на каждую колонку
         labels: подписи; по умолчанию имена колонок
         ax (Axes | sequence[Axes], optional): готовые оси
+        same_scale (bool): одинаковые пределы X/Y на всех гистограммах
+        show_norm (bool): рисовать кривую нормального закона
         **kwargs: параметры plt.hist (bins, density, histtype и др.)
     """
 ```
@@ -152,11 +155,13 @@ v.set_hist_style(bins=30, density=True)
 используются как график и гистограмма и связываются по Y.
 
 ```python
-def plothist(self, x_col, y_col, hist_kwargs=None, ax=None, **kwargs):
+def plothist(self, x_col, y_col, bins=None, hist_kwargs=None,
+             ax=None, **kwargs):
     """
     Args:
         x_col (str): колонка для оси X
         y_col (str): колонка для оси Y и для гистограммы
+        bins (int | sequence, optional): число или границы бинов
         hist_kwargs (dict, optional): параметры plt.hist
         ax (Axes | sequence[Axes], optional): одна ось — рядом создаётся
             ось гистограммы; две оси — график и гистограмма

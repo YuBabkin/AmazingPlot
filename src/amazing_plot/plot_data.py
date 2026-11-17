@@ -10,32 +10,17 @@ from mpl_toolkits.axes_grid1 import make_axes_locatable
 from os import PathLike
 from typing import Union, List
 
-SIZE_SUBPLOT = {
-    1: (1, 1),
-    2: (2, 1),
-    3: (3, 1),
-    4: (2, 2),
-}
+from ._layout import (
+    SUBPLOT_LAYOUT,
+    axis_for as _axis_for,
+    new_subplot,
+    normalize_axes as _normalize_axes,
+    validate_columns,
+    visible_axes,
+)
 
-
-def _normalize_axes(ax):
-    """Вернуть переданные оси в виде списка."""
-    if ax is None:
-        return None
-    if hasattr(ax, 'plot'):
-        return [ax]
-    return list(np.asarray(ax, dtype=object).flat)
-
-
-def _axis_for(axes, index):
-    """Выбрать ось для подграфика или сообщить о нехватке осей."""
-    if len(axes) == 1:
-        return axes[0]
-    if index >= len(axes):
-        raise ValueError(
-            f'Передано {len(axes)} осей, требуется как минимум {index + 1}'
-        )
-    return axes[index]
+# Устаревший публичный алиас, оставлен для совместимости.
+SIZE_SUBPLOT = SUBPLOT_LAYOUT
 
 
 def _format_stat(value):
@@ -171,8 +156,9 @@ class VisualiserBigData:
     @staticmethod
     def _read_csv(file_name, **kwargs):
         """Прочитать CSV, автоматически определяя разделитель по умолчанию."""
-        kwargs.setdefault('sep', None)
-        if kwargs['sep'] is None:
+        if 'sep' not in kwargs and 'delimiter' not in kwargs:
+            kwargs['sep'] = None
+        if kwargs.get('sep') is None:
             kwargs.setdefault('engine', 'python')
         return pd.read_csv(file_name, **kwargs)
 
@@ -251,6 +237,7 @@ class VisualiserBigData:
             x_cols = [x_cols]
         if not isinstance(y_cols, list):
             y_cols = [y_cols]
+        validate_columns(self.data, *x_cols, *y_cols)
 
         # по какой оси группировать данные?
         if shared_ax == 'X':
@@ -277,7 +264,7 @@ class VisualiserBigData:
             for i, _x in enumerate(x_cols):
                 for j, _y in enumerate(y_cols):
                     if axes is None:
-                        target = plt.subplot(*SIZE_SUBPLOT[len(y_cols)], j + 1)
+                        target = new_subplot(len(y_cols), j)
                     else:
                         target = _axis_for(axes, j)
                     label = labels[i] if labels_by_x else labels[j]
@@ -287,7 +274,7 @@ class VisualiserBigData:
             for i, _x in enumerate(x_cols):
                 for j, _y in enumerate(y_cols):
                     if axes is None:
-                        target = plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
+                        target = new_subplot(len(x_cols), i)
                     else:
                         target = _axis_for(axes, i)
                     target.plot(self.data[_x], self.data[_y], label=labels[j],
@@ -328,12 +315,7 @@ class VisualiserBigData:
         if not isinstance(y_col, list):
             y_col = [y_col]
 
-        required_cols = {gr_col} | set(x_col) | set(y_col)
-        missing = required_cols - set(self.data.columns)
-        if missing:
-            raise KeyError(
-                f"Следующие колонки отсутствуют в данных: {missing}"
-            )
+        validate_columns(self.data, gr_col, *x_col, *y_col)
 
         self.shared_ax = 'Y' if len(x_col) > 1 else 'X'
         self.names_col_x = x_col
@@ -343,6 +325,12 @@ class VisualiserBigData:
         if colors is None:
             cmap = plt.colormaps['hsv']
             colors = cmap(np.linspace(0, 1, len(groups)))
+        elif isinstance(colors, str):
+            colors = [colors]
+        else:
+            colors = list(colors)
+        if len(groups) and len(colors) == 0:
+            raise ValueError('colors не может быть пустым')
         group_colors = [colors[num % len(colors)]
                         for num in range(len(groups))]
 
@@ -363,7 +351,7 @@ class VisualiserBigData:
             for _x in x_col:
                 for j, _y in enumerate(y_col):
                     if axes is None:
-                        target = plt.subplot(*SIZE_SUBPLOT[len(y_col)], j + 1)
+                        target = new_subplot(len(y_col), j)
                     else:
                         target = _axis_for(axes, j)
                     for (gr, df), color in zip(group_data, group_colors):
@@ -376,7 +364,7 @@ class VisualiserBigData:
             for i, _x in enumerate(x_col):
                 for _y in y_col:
                     if axes is None:
-                        target = plt.subplot(*SIZE_SUBPLOT[len(x_col)], i + 1)
+                        target = new_subplot(len(x_col), i)
                     else:
                         target = _axis_for(axes, i)
                     for (gr, df), color in zip(group_data, group_colors):
@@ -417,7 +405,13 @@ class VisualiserBigData:
         axes = _normalize_axes(ax)
         if not isinstance(cols, list):
             cols = [cols]
+        validate_columns(self.data, *cols)
         labels = _normalize_labels(labels, cols, len(cols))
+
+        value_name = ('Плотность' if hist_kwargs.get('density')
+                      else 'Количество')
+        self.names_col_x = ['Значение']
+        self.names_col_y = [value_name]
 
         if shared_ax == 'X':
             self.shared_ax = 'X'
@@ -439,7 +433,7 @@ class VisualiserBigData:
                 if shared_target is not None:
                     target = shared_target
                 else:
-                    target = plt.subplot(*SIZE_SUBPLOT[len(cols)], i + 1)
+                    target = new_subplot(len(cols), i)
             else:
                 target = _axis_for(axes, 0 if self.shared_ax == 'X' else i)
 
@@ -523,8 +517,7 @@ class VisualiserBigData:
         (кроме colorbar).
         """
         if axes is None:
-            axes = [ax for ax in plt.gcf().get_axes()
-                    if not hasattr(ax, '_colorbar')]
+            axes = visible_axes()
         if len(axes) < 2:
             return
 
@@ -565,6 +558,7 @@ class VisualiserBigData:
                 график и гистограмма соответственно.
             **kwargs: дополнительные параметры стиля графика.
         """
+        validate_columns(self.data, x_col, y_col)
         style = self.style | kwargs
         hist_params = self.hist_params | (hist_kwargs or {})
         if bins is not None:
@@ -675,6 +669,7 @@ class VisualiserBigData:
 
         if not isinstance(x_cols, list):
             x_cols = [x_cols]
+        validate_columns(self.data, *x_cols, y_col, colored_col)
 
         self.shared_ax = 'Y'
         self.names_col_x = x_cols
@@ -683,7 +678,7 @@ class VisualiserBigData:
         mappable = None
         for i, _x in enumerate(x_cols):
             if axes is None:
-                target = plt.subplot(*SIZE_SUBPLOT[len(x_cols)], i + 1)
+                target = new_subplot(len(x_cols), i)
             else:
                 target = _axis_for(axes, i)
             mappable = target.scatter(
@@ -707,7 +702,7 @@ class VisualiserBigData:
                  grid: bool = True,
                  show: bool = True,
                  file_name: str = None,
-                 close: bool = True, ax=None, **kwargs):
+                 close: bool = False, ax=None, **kwargs):
         """
         Оформить построенные графики: подписи, легенда, заголовок, сетка.
 
@@ -727,8 +722,7 @@ class VisualiserBigData:
         """
         axes = _normalize_axes(ax)
         if axes is None:
-            axes = [axis for axis in plt.gcf().get_axes()
-                    if not hasattr(axis, '_colorbar')]
+            axes = visible_axes()
         if not axes:
             return
 
@@ -773,11 +767,11 @@ class VisualiserBigData:
                 fig_legend = fig.legend(handles, labels)
                 fig_legend._amazing_plot_legend = True
 
-        if isinstance(title, list):
+        if isinstance(title, (list, tuple)):
             if title:
                 for i, ax in enumerate(axes):
                     ax.set_title(title[i] if i < len(title) else title[-1])
-        else:
+        elif title:
             axes[0].figure.suptitle(title)
 
         self._synchronize_axes_scales(axes)
@@ -813,8 +807,7 @@ class VisualiserBigData:
         Colorbar из обработки исключаются.
         """
         if axes is None:
-            axes = [ax for ax in plt.gcf().get_axes()
-                    if not hasattr(ax, '_colorbar')]
+            axes = visible_axes()
         if not axes:
             return
         ref = axes[0]

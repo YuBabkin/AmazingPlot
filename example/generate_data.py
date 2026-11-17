@@ -7,12 +7,14 @@
 для демонстрации всех видов графиков библиотеки.
 """
 
-import os
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-DATA_DIR = '../data'
-OUTPUT_FILE = os.path.join(DATA_DIR, 'example_data.csv')
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT_DIR / 'data'
+OUTPUT_FILE = DATA_DIR / 'example_data.csv'
 N = 500
 SEED = 42
 
@@ -82,7 +84,7 @@ def generate() -> pd.DataFrame:
 
 
 if __name__ == '__main__':
-    os.makedirs(DATA_DIR, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     df = generate()
     df.to_csv(OUTPUT_FILE, sep=';', index=False)
     print(df)
