@@ -7,6 +7,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 from mpl_toolkits.axes_grid1 import make_axes_locatable
+from os import PathLike
 from typing import Union, List
 
 SIZE_SUBPLOT = {
@@ -115,16 +116,37 @@ def _normalize_labels(labels, default, expected):
 
 
 class VisualiserBigData:
-    """Умная отрисовка данных из DataFrame."""
+    """Умная отрисовка данных из DataFrame или CSV-файла."""
 
-    def __init__(self, data: pd.DataFrame):
+    def __init__(self, data: Union[pd.DataFrame, str, PathLike],
+                 **read_csv_kwargs):
         """
         Инициализация визуализатора.
 
         Args:
-            data (pd.DataFrame): данные для визуализации.
+            data (pd.DataFrame | str | os.PathLike): данные для визуализации
+                или путь к CSV-файлу.
+            **read_csv_kwargs: параметры pd.read_csv; используются только
+                при передаче пути к файлу.
+
+        Raises:
+            TypeError: если data не DataFrame и не путь к CSV-файлу, либо
+                параметры pd.read_csv переданы вместе с готовым DataFrame.
         """
-        self.data = data
+        if isinstance(data, pd.DataFrame):
+            if read_csv_kwargs:
+                raise TypeError(
+                    'Параметры pd.read_csv нельзя передавать вместе '
+                    'с готовым DataFrame'
+                )
+            self.data = data
+        elif isinstance(data, (str, PathLike)):
+            self.data = self._read_csv(data, **read_csv_kwargs)
+        else:
+            raise TypeError(
+                'data должен быть DataFrame или путём к CSV-файлу, '
+                f'получено: {type(data).__name__}'
+            )
         self.style = {
             'marker': '+',
             'markersize': 8,
@@ -144,6 +166,31 @@ class VisualiserBigData:
         self.shared_ax = 'Y'
         self.names_col_x = []
         self.names_col_y = []
+
+
+    @staticmethod
+    def _read_csv(file_name, **kwargs):
+        """Прочитать CSV, автоматически определяя разделитель по умолчанию."""
+        kwargs.setdefault('sep', None)
+        if kwargs['sep'] is None:
+            kwargs.setdefault('engine', 'python')
+        return pd.read_csv(file_name, **kwargs)
+
+
+    @classmethod
+    def read_csv(cls, file_name, **kwargs):
+        """
+        Создать визуализатор из CSV-файла.
+
+        Args:
+            file_name (str | os.PathLike): путь к CSV-файлу.
+            **kwargs: параметры pd.read_csv (sep, usecols, dtype и др.).
+                По умолчанию разделитель определяется автоматически.
+
+        Returns:
+            VisualiserBigData: визуализатор с прочитанными данными.
+        """
+        return cls(cls._read_csv(file_name, **kwargs))
 
 
     def set_style(self, **kwargs):
@@ -363,7 +410,7 @@ class VisualiserBigData:
                 одинаковые пределы по осям X и Y. По умолчанию False.
             show_norm (bool): если True, поверх каждой гистограммы рисуется
                 кривая нормального закона с заливкой ±1σ/±2σ и подписью
-                параметров (среднее и СКО). По умолчанию True.
+                параметров (среднее и СКО). По умолчанию False.
             **kwargs: параметры plt.hist (bins, density, histtype и др.).
         """
         hist_kwargs = self.hist_params | kwargs

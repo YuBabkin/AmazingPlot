@@ -6,12 +6,27 @@
 
 ```python
 class VisualiserBigData:
-    def __init__(self, data: pd.DataFrame):
+    def __init__(self, data, **read_csv_kwargs):
         """
         Инициализация с исходными данными
+
         Args:
-            data (pd.DataFrame): данные для визуализации
+            data (pd.DataFrame | str | os.PathLike): данные для визуализации
+                или путь к CSV-файлу
+            **read_csv_kwargs: параметры pd.read_csv (для пути к файлу)
         """
+```
+
+Если передан путь к CSV, данные читаются автоматически; разделитель
+определяется сам. Параметры `pd.read_csv` (`sep`, `usecols`, `dtype` и др.)
+можно передать в конструктор или в `read_csv()`:
+
+```python
+v = VisualiserBigData('data/example_data.csv')
+v = VisualiserBigData('data.csv', sep=',', usecols=['x', 'y'])
+
+v = VisualiserBigData.read_csv('data/example_data.csv')
+v = VisualiserBigData.read_csv('data.csv', sep=';')
 ```
 
 ## Общие параметры

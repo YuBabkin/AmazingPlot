@@ -44,7 +44,8 @@ def _norm_curves(ax):
 
 def test_hist_show_norm_draws_curve_fill_and_params(data):
     """show_norm=True: кривая, две заливки (±1σ, ±2σ) и подпись параметров."""
-    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20)
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20,
+                                 show_norm=True)
 
     ax = plt.gca()
     assert len(_norm_curves(ax)) == 1
@@ -96,7 +97,8 @@ def test_hist_curve_matches_histogram_edges(data):
     values = data['a'].to_numpy(dtype=float)
     expected = np.histogram_bin_edges(values, bins=17)[[0, -1]]
 
-    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=17)
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=17,
+                                 show_norm=True)
 
     x = _norm_curves(plt.gca())[0].get_xdata()
     assert x[0] == pytest.approx(expected[0])
@@ -106,7 +108,7 @@ def test_hist_curve_matches_histogram_edges(data):
 def test_hist_curve_respects_range(data):
     """Явный range передаётся в рёбра бинов кривой."""
     VisualiserBigData(data).hist(['a'], shared_ax='X', bins=8,
-                                 range=(-2, 2))
+                                 range=(-2, 2), show_norm=True)
 
     x = _norm_curves(plt.gca())[0].get_xdata()
     assert x[0] == pytest.approx(-2)
@@ -194,3 +196,49 @@ def test_decorate_saves_file(data, tmp_path):
 
     assert out.exists()
     assert out.stat().st_size > 0
+
+
+def test_init_reads_csv_path(tmp_path):
+    """Путь к CSV можно передать прямо в конструктор."""
+    df = pd.DataFrame({'x': [1, 2, 3], 'y': [0.5, 1.5, 2.5]})
+    path = tmp_path / 'data.csv'
+    df.to_csv(path, sep=';', index=False)
+
+    v = VisualiserBigData(path)
+
+    pd.testing.assert_frame_equal(v.data, df)
+
+
+def test_read_csv_reads_file(tmp_path):
+    """read_csv создаёт визуализатор и определяет разделитель сам."""
+    df = pd.DataFrame({'x': [1, 2], 'y': [3, 4]})
+    path = tmp_path / 'data.csv'
+    df.to_csv(path, index=False)
+
+    v = VisualiserBigData.read_csv(path)
+
+    assert isinstance(v, VisualiserBigData)
+    pd.testing.assert_frame_equal(v.data, df)
+
+
+def test_read_csv_passes_kwargs(tmp_path):
+    """read_csv пробрасывает параметры в pd.read_csv."""
+    df = pd.DataFrame({'x': [1, 2], 'y': [3, 4]})
+    path = tmp_path / 'data.csv'
+    df.to_csv(path, sep=';', index=False)
+
+    v = VisualiserBigData.read_csv(path, sep=';', usecols=['y'])
+
+    pd.testing.assert_frame_equal(v.data, df[['y']])
+
+
+def test_init_dataframe_with_read_csv_kwargs_raises(data):
+    """Параметры pd.read_csv нельзя передавать вместе с DataFrame."""
+    with pytest.raises(TypeError):
+        VisualiserBigData(data, sep=';')
+
+
+def test_init_invalid_type_raises():
+    """Неподдерживаемый тип данных вызывает TypeError."""
+    with pytest.raises(TypeError):
+        VisualiserBigData(42)
