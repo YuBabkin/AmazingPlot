@@ -10,7 +10,9 @@ from typing import List, Union
 
 from ._layout import (
     SUBPLOT_LAYOUT,
+    AxesResult,
     axis_for,
+    axes_result,
     new_subplot,
     normalize_axes as _normalize_axes,
     validate_columns,
@@ -35,16 +37,18 @@ def _apply_default_style(kwargs):
     return kwargs
 
 
-def plot_df(data, x_col, y_col, ax=None, **kwargs):
+def plot_df(data, x_col, y_col, ax=None, **kwargs) -> AxesResult:
+    """Построить график по двум колонкам и вернуть ось."""
     validate_columns(data, x_col, y_col)
     target = plt.gca() if ax is None else ax
     _apply_default_style(kwargs)
     target.plot(data[x_col], data[y_col], **kwargs)
+    return target
 
 
 def plot_dual(data, x_col, y1_col, y2_col, title='',
               color1="tab:blue", color2="tab:red", show=True,
-              ax=None, **args):
+              ax=None, **args) -> AxesResult:
     """
     Строит график с двумя величинами на разных осях Y.
 
@@ -53,6 +57,9 @@ def plot_dual(data, x_col, y1_col, y2_col, title='',
         x_col - название колонки для оси X
         y1_col - название колонки для левой оси Y
         y2_col - название колонки для правой оси Y
+
+    Возвращает:
+        numpy.ndarray: [левая ось Y, правая ось Y].
     """
     required = [y1_col, y2_col]
     if x_col != 'index':
@@ -89,9 +96,12 @@ def plot_dual(data, x_col, y1_col, y2_col, title='',
     if show:
         plt.show()
 
+    return axes_result([ax1, ax2])
+
 
 def plot_with_start_label(data, x_col, y_col,
-                          time_format='%Y-%m-%d %H:%M:%S', ax=None, **kwargs):
+                          time_format='%Y-%m-%d %H:%M:%S', ax=None,
+                          **kwargs) -> AxesResult:
     """
     Рисует траекторию с подписью первой точки.
 
@@ -100,6 +110,9 @@ def plot_with_start_label(data, x_col, y_col,
         x_col: столбец X или 'index'
         y_col: столбец Y или 'index'
         time_format: формат времени для подписи
+
+    Returns:
+        Axes: ось с построенным графиком.
     """
     required = ['time']
     if x_col != 'index':
@@ -134,9 +147,11 @@ def plot_with_start_label(data, x_col, y_col,
                 bbox=dict(boxstyle='round,pad=0.3',
                           facecolor='white', edgecolor='white', alpha=0.5),
                 zorder=10)
+    return target
 
 
-def plot_with_group(data, x_col, y_col, gr_col, ax=None, **kwargs):
+def plot_with_group(data, x_col, y_col, gr_col, ax=None,
+                    **kwargs) -> AxesResult:
     """Отрисовка с разделением линий по признаку столбца gr_col.
 
     Args:
@@ -144,6 +159,9 @@ def plot_with_group(data, x_col, y_col, gr_col, ax=None, **kwargs):
         x_col (str):
         y_col (str):
         gr_col (str): столбец, по значениям которого будут группироваться данные
+
+    Returns:
+        Axes: ось с построенными графиками.
     """
     validate_columns(data, x_col, y_col, gr_col)
     kwargs.pop('label', None)
@@ -152,9 +170,11 @@ def plot_with_group(data, x_col, y_col, gr_col, ax=None, **kwargs):
     for gr in sorted(data[gr_col].unique()):
         dt = data[data[gr_col] == gr]
         target.plot(dt[x_col], dt[y_col], label=gr, **kwargs)
+    return target
 
 
-def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwargs):
+def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None,
+                       **kwargs) -> AxesResult:
     """Отрисовка с разделением на подграфики по признаку столбца gr_col.
 
     Args:
@@ -163,6 +183,9 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
         y_col (str):
         gr_col (str): столбец, по значениям которого будут группироваться данные
         share (bool): синхронизировать масштаб осей
+
+    Returns:
+        Axes | numpy.ndarray: одна ось или массив осей — как у plt.subplots.
     """
     if not isinstance(x_cols, list):
         x_cols = [x_cols]
@@ -170,6 +193,7 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
     validate_columns(data, *x_cols, y_col, gr_col)
     kwargs.pop('label', None)
     axes = _normalize_axes(ax)
+    result_axes = []
     _apply_default_style(kwargs)
     for gr in sorted(data[gr_col].unique()):
         dt = data[data[gr_col] == gr]
@@ -179,6 +203,7 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
                 target = new_subplot(len(x_cols), i)
             else:
                 target = axis_for(axes, i)
+            result_axes.append(target)
             target.plot(dt[_x], dt[y_col], label=gr, **kwargs)
 
     if share:
@@ -189,6 +214,8 @@ def multiplot_by_group(data, x_cols, y_col, gr_col, share=True, ax=None, **kwarg
             for target in share_axes[1:]:
                 target.sharey(share_axes[0])
 
+    return axes_result(result_axes)
+
 
 def decorate_plot(xlabel: str = None,
                   ylabel: str = None,
@@ -198,10 +225,13 @@ def decorate_plot(xlabel: str = None,
                   show: bool = True,
                   grid: bool = False,
                   close: bool = False,
-                  ax=None):
+                  ax=None) -> AxesResult:
     """
     Оформление графика — подписи осей, заголовка, легенда, сетка,
     возможность сохранить в файл.
+
+    Returns:
+        Axes | numpy.ndarray: оформленные оси; colorbar не входит.
     """
     axes = _normalize_axes(ax)
     if axes is None:
@@ -232,6 +262,8 @@ def decorate_plot(xlabel: str = None,
     if close:
         for figure in {target.figure for target in axes}:
             plt.close(figure)
+
+    return axes_result(visible_axes(axes))
 
 
 def _normalize_limits(limits: Union[List[float], List[List[float]]],
@@ -270,17 +302,20 @@ def _normalize_limits(limits: Union[List[float], List[List[float]]],
 def set_limits(
         LIM_X: Union[List[float], List[List[float]]] = None,
         LIM_Y: Union[List[float], List[List[float]]] = None,
-        ax=None):
+        ax=None) -> AxesResult:
     """Установить пределы X и/или Y для текущих подграфиков.
 
     Одиночная пара границ применяется ко всем осям. Список пар задаёт
     отдельные пределы для каждой оси и должен иметь длину числа подграфиков.
+
+    Returns:
+        Axes | numpy.ndarray: оси, к которым применены пределы.
     """
     axes = _normalize_axes(ax)
     if axes is None:
         axes = visible_axes()
     if not axes or (LIM_X is None and LIM_Y is None):
-        return
+        return axes_result(axes)
 
     x_limits = (_normalize_limits(LIM_X, len(axes), 'LIM_X')
                 if LIM_X is not None else None)
@@ -292,3 +327,5 @@ def set_limits(
             ax.set_xlim(x_limits[i])
         if y_limits is not None:
             ax.set_ylim(y_limits[i])
+
+    return axes_result(axes)

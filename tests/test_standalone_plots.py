@@ -8,12 +8,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.axes import Axes
 
 from amazing_plot.plot_data import VisualiserBigData
 from amazing_plot.standalone_plots import (
     decorate_plot,
     multiplot_by_group,
+    plot_df,
+    plot_dual,
     plot_with_group,
+    plot_with_start_label,
     set_limits,
 )
 
@@ -80,3 +84,70 @@ def test_set_limits_ignores_colorbar(data):
 
     assert plot_ax.get_ylim() == (-5, 5)
     assert colorbar_ax.get_ylim() == colorbar_limits
+
+
+def test_plot_df_returns_axes(data):
+    """plot_df возвращает ось графика."""
+    result = plot_df(data, 'x', 'y')
+
+    assert isinstance(result, Axes)
+    assert result is plt.gca()
+
+
+def test_plot_dual_returns_two_axes(data):
+    """plot_dual возвращает [левая ось, правая ось]."""
+    result = plot_dual(data, 'x', 'y', 'c', show=False)
+
+    assert isinstance(result, np.ndarray)
+    assert len(result) == 2
+    assert result[0].get_ylabel() == 'y'
+    assert result[1].get_ylabel() == 'c'
+
+
+def test_plot_with_start_label_returns_axes():
+    """plot_with_start_label возвращает ось графика."""
+    df = pd.DataFrame({
+        'time': pd.date_range('2025-01-01', periods=3, freq='h'),
+        'x': [1, 2, 3],
+        'y': [3, 2, 1],
+    })
+
+    result = plot_with_start_label(df, 'x', 'y')
+
+    assert isinstance(result, Axes)
+
+
+def test_plot_with_group_returns_axes(data):
+    """plot_with_group возвращает ось графика."""
+    result = plot_with_group(data, 'x', 'y', 'g')
+
+    assert isinstance(result, Axes)
+
+
+def test_multiplot_by_group_returns_axes(data):
+    """multiplot_by_group возвращает Axes или ndarray осей."""
+    one = multiplot_by_group(data, 'x', 'y', 'g')
+    assert isinstance(one, Axes)
+
+    plt.close('all')
+    many = multiplot_by_group(data, ['x', 'c'], 'y', 'g')
+    assert isinstance(many, np.ndarray)
+    assert len(many) == 2
+
+
+def test_decorate_plot_returns_axes():
+    """decorate_plot возвращает оформленные оси."""
+    _, ax = plt.subplots()
+
+    result = decorate_plot(ax=ax, show=False)
+
+    assert result is ax
+
+
+def test_set_limits_returns_axes(data):
+    """set_limits возвращает оси, к которым применены пределы."""
+    _, ax = plt.subplots()
+
+    result = set_limits(LIM_Y=(-5, 5), ax=ax)
+
+    assert result is ax

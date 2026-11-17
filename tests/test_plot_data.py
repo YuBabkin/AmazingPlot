@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.axes import Axes
 
 from amazing_plot import set_style
 from amazing_plot.plot_data import VisualiserBigData
@@ -291,3 +292,87 @@ def test_decorate_keeps_existing_suptitle(data):
     v.decorate(show=False, close=False)
 
     assert plt.gcf()._suptitle.get_text() == 'Ручной заголовок'
+
+
+def test_plot_returns_single_axes(data):
+    """Один подграфик возвращается как Axes, как plt.subplots(1, 1)."""
+    result = VisualiserBigData(data).plot('a', 'b')
+
+    assert isinstance(result, Axes)
+    assert result is plt.gca()
+
+
+def test_plot_returns_ndarray_for_multiple_axes(data):
+    """Несколько подграфиков возвращаются как ndarray осей."""
+    result = VisualiserBigData(data).plot(
+        ['a', 'b'], ['c'], shared_ax='Y'
+    )
+
+    assert isinstance(result, np.ndarray)
+    assert result.ndim == 1
+    assert result.tolist() == plt.gcf().axes
+
+
+def test_plot_returns_passed_axes(data):
+    """Переданная ось возвращается тем же объектом."""
+    _, ax = plt.subplots()
+
+    result = VisualiserBigData(data).plot('a', 'b', ax=ax)
+
+    assert result is ax
+
+
+def test_plot_by_group_returns_axes(data):
+    """plot_by_group возвращает одну ось или ndarray осей."""
+    one = VisualiserBigData(data).plot_by_group('a', 'b', 'g')
+    assert isinstance(one, Axes)
+
+    plt.close('all')
+    many = VisualiserBigData(data).plot_by_group(['a', 'b'], 'c', 'g')
+    assert isinstance(many, np.ndarray)
+    assert len(many) == 2
+
+
+def test_hist_returns_axes(data):
+    """hist возвращает Axes при shared_ax='X' и ndarray при 'Y'."""
+    one = VisualiserBigData(data).hist(
+        ['a', 'b'], shared_ax='X', show_norm=False
+    )
+    assert isinstance(one, Axes)
+
+    plt.close('all')
+    many = VisualiserBigData(data).hist(
+        ['a', 'b'], shared_ax='Y', show_norm=False
+    )
+    assert isinstance(many, np.ndarray)
+    assert len(many) == 2
+
+
+def test_plothist_returns_plot_and_hist_axes(data):
+    """plothist возвращает [ось графика, ось гистограммы]."""
+    result = VisualiserBigData(data).plothist('a', 'b')
+
+    assert isinstance(result, np.ndarray)
+    assert len(result) == 2
+    assert result[0] is plt.gcf().axes[0]
+    assert len(result[1].patches) > 0
+
+
+def test_scatter_colored_returns_plot_axes_without_colorbar(data):
+    """scatter_colored возвращает только оси графиков."""
+    result = VisualiserBigData(data).scatter_colored(['a'], 'b', 'c')
+
+    assert isinstance(result, Axes)
+    assert result is plt.gcf().axes[0]
+    assert len(plt.gcf().axes) == 2
+
+
+def test_decorate_returns_axes(data):
+    """decorate возвращает оформленные оси."""
+    v = VisualiserBigData(data)
+    v.plot('a', 'b')
+
+    result = v.decorate(show=False)
+
+    assert isinstance(result, Axes)
+    assert result is plt.gca()

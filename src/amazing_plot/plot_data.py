@@ -12,7 +12,9 @@ from typing import Union, List
 
 from ._layout import (
     SUBPLOT_LAYOUT,
+    AxesResult,
     axis_for as _axis_for,
+    axes_result,
     new_subplot,
     normalize_axes as _normalize_axes,
     validate_columns,
@@ -210,7 +212,8 @@ class VisualiserBigData:
         self.hist_params.update(**kwargs)
 
 
-    def plot(self, x_cols, y_cols, labels=None, shared_ax=None, ax=None, **kwargs):
+    def plot(self, x_cols, y_cols, labels=None, shared_ax=None, ax=None,
+             **kwargs) -> AxesResult:
         """
         Построить один или несколько подграфиков по колонкам DataFrame.
 
@@ -230,9 +233,14 @@ class VisualiserBigData:
             ax (Axes | sequence[Axes], optional): готовые оси. Если
                 передана одна ось, все кривые рисуются на ней.
             **kwargs: дополнительные параметры стиля.
+
+        Returns:
+            Axes | numpy.ndarray: одна ось или массив осей — как у
+            plt.subplots.
         """
         style = self.style | kwargs
         axes = _normalize_axes(ax)
+        result_axes = []
         if not isinstance(x_cols, list):
             x_cols = [x_cols]
         if not isinstance(y_cols, list):
@@ -267,6 +275,7 @@ class VisualiserBigData:
                         target = new_subplot(len(y_cols), j)
                     else:
                         target = _axis_for(axes, j)
+                    result_axes.append(target)
                     label = labels[i] if labels_by_x else labels[j]
                     target.plot(self.data[_x], self.data[_y], label=label,
                                 **style)
@@ -277,15 +286,17 @@ class VisualiserBigData:
                         target = new_subplot(len(x_cols), i)
                     else:
                         target = _axis_for(axes, i)
+                    result_axes.append(target)
                     target.plot(self.data[_x], self.data[_y], label=labels[j],
                                 **style)
 
         self._synchronize_axes_scales(axes)
+        return axes_result(result_axes)
 
     def plot_by_group(self,
                       x_col: Union[str, List[str]],
                       y_col: Union[str, List[str]],
-                      gr_col: str, ax=None, **kwargs) -> None:
+                      gr_col: str, ax=None, **kwargs) -> AxesResult:
         """
         Построить подграфики с разбиением данных по значениям колонки.
 
@@ -305,10 +316,15 @@ class VisualiserBigData:
 
         Raises:
             KeyError: если хотя бы одна из колонок отсутствует в данных.
+
+        Returns:
+            Axes | numpy.ndarray: одна ось или массив осей — как у
+            plt.subplots.
         """
         colors = kwargs.pop('colors', None)
         style = self.style | kwargs
         axes = _normalize_axes(ax)
+        result_axes = []
         style.pop('color', None)
         if not isinstance(x_col, list):
             x_col = [x_col]
@@ -354,6 +370,7 @@ class VisualiserBigData:
                         target = new_subplot(len(y_col), j)
                     else:
                         target = _axis_for(axes, j)
+                    result_axes.append(target)
                     for (gr, df), color in zip(group_data, group_colors):
                         target.plot(df[_x], df[_y], label=gr,
                                     color=color, **style)
@@ -367,6 +384,7 @@ class VisualiserBigData:
                         target = new_subplot(len(x_col), i)
                     else:
                         target = _axis_for(axes, i)
+                    result_axes.append(target)
                     for (gr, df), color in zip(group_data, group_colors):
                         target.plot(df[_x], df[_y], label=gr,
                                     color=color, **style)
@@ -375,9 +393,10 @@ class VisualiserBigData:
                                        **missing_style)
 
         self._synchronize_axes_scales(axes)
+        return axes_result(result_axes)
 
     def hist(self, cols, shared_ax=None, labels=None, ax=None,
-             same_scale=False, show_norm=False, **kwargs):
+             same_scale=False, show_norm=False, **kwargs) -> AxesResult:
         """
         Построить гистограммы распределения значений колонок.
 
@@ -400,9 +419,14 @@ class VisualiserBigData:
                 кривая нормального закона с заливкой ±1σ/±2σ и подписью
                 параметров (среднее и СКО). По умолчанию False.
             **kwargs: параметры plt.hist (bins, density, histtype и др.).
+
+        Returns:
+            Axes | numpy.ndarray: одна ось или массив осей — как у
+            plt.subplots.
         """
         hist_kwargs = self.hist_params | kwargs
         axes = _normalize_axes(ax)
+        result_axes = []
         if not isinstance(cols, list):
             cols = [cols]
         validate_columns(self.data, *cols)
@@ -437,6 +461,7 @@ class VisualiserBigData:
             else:
                 target = _axis_for(axes, 0 if self.shared_ax == 'X' else i)
 
+            result_axes.append(target)
             result = target.hist(self.data[col], label=label, **hist_kwargs)
             if isinstance(result, tuple):
                 _, bin_edges, patches = result
@@ -508,6 +533,8 @@ class VisualiserBigData:
         if same_scale:
             self._equalize_hist_scales(axes)
 
+        return axes_result(result_axes)
+
 
     @staticmethod
     def _equalize_hist_scales(axes=None):
@@ -533,7 +560,7 @@ class VisualiserBigData:
             ax.set_ylim(y_min, y_max)
 
     def plothist(self, x_col: str, y_col: str, bins=None,
-                 hist_kwargs=None, ax=None, **kwargs):
+                 hist_kwargs=None, ax=None, **kwargs) -> AxesResult:
         """
         Совмещённый график зависимости и гистограммы.
 
@@ -557,6 +584,10 @@ class VisualiserBigData:
                 создаётся ось для гистограммы; две оси — используются как
                 график и гистограмма соответственно.
             **kwargs: дополнительные параметры стиля графика.
+
+        Returns:
+            numpy.ndarray: массив из двух осей — [ось графика, ось
+            гистограммы].
         """
         validate_columns(self.data, x_col, y_col)
         style = self.style | kwargs
@@ -634,6 +665,7 @@ class VisualiserBigData:
         ax_hist.tick_params(labelleft=False)
 
         self._synchronize_axes_scales([ax])
+        return axes_result([ax, ax_hist])
 
     @staticmethod
     def _get_plothist_hist_axes(ax):
@@ -646,7 +678,7 @@ class VisualiserBigData:
         return None
 
     def scatter_colored(self, x_cols: str, y_col: str,
-                        colored_col: str, ax=None, **kwargs):
+                        colored_col: str, ax=None, **kwargs) -> AxesResult:
         """
         Построить точечные графики с раскраской точек по числовой колонке.
 
@@ -661,10 +693,15 @@ class VisualiserBigData:
             ax (Axes | sequence[Axes], optional): готовые оси. Если
                 передана одна ось, все точки рисуются на ней.
             **kwargs: дополнительные параметры стиля.
+
+        Returns:
+            Axes | numpy.ndarray: одна ось или массив осей графиков;
+            colorbar в результат не входит.
         """
         cmap = plt.colormaps['prism']
         style = self.style | kwargs
         axes = _normalize_axes(ax)
+        result_axes = []
         style.pop('markersize', None)
 
         if not isinstance(x_cols, list):
@@ -681,13 +718,14 @@ class VisualiserBigData:
                 target = new_subplot(len(x_cols), i)
             else:
                 target = _axis_for(axes, i)
+            result_axes.append(target)
             mappable = target.scatter(
                 self.data[_x], self.data[y_col],
                 c=self.data[colored_col], cmap=cmap, **style
             )
 
         if mappable is None:
-            return
+            return axes_result(result_axes)
 
         if axes is None:
             plt.colorbar(mappable, label='Значение показателя')
@@ -695,6 +733,7 @@ class VisualiserBigData:
             plt.colorbar(mappable, label='Значение показателя', ax=axes)
 
         self._synchronize_axes_scales(axes)
+        return axes_result(result_axes)
 
     def decorate(self, x_labels: list = None, y_labels: list = None,
                  legend: bool = False,
@@ -702,7 +741,7 @@ class VisualiserBigData:
                  grid: bool = True,
                  show: bool = True,
                  file_name: str = None,
-                 close: bool = False, ax=None, **kwargs):
+                 close: bool = False, ax=None, **kwargs) -> AxesResult:
         """
         Оформить построенные графики: подписи, легенда, заголовок, сетка.
 
@@ -719,12 +758,15 @@ class VisualiserBigData:
             ax (Axes | sequence[Axes], optional): оформляемые оси.
                 По умолчанию — все оси текущей фигуры, кроме colorbar.
             **kwargs: дополнительные аргументы plt.savefig().
+
+        Returns:
+            Axes | numpy.ndarray: оформленные оси; colorbar не входит.
         """
         axes = _normalize_axes(ax)
         if axes is None:
             axes = visible_axes()
         if not axes:
-            return
+            return axes_result(axes)
 
         if x_labels is None:
             x_labels = self.names_col_x
@@ -785,6 +827,8 @@ class VisualiserBigData:
             plt.show()
         if close:
             plt.close(axes[0].figure)
+
+        return axes_result(visible_axes(axes))
 
     @staticmethod
     def _match_labels(labels, n_axes):

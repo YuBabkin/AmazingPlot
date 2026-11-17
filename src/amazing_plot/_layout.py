@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
 
+AxesResult = Axes | np.ndarray
+
 SUBPLOT_LAYOUT = {
     1: (1, 1),
     2: (2, 1),
@@ -49,6 +51,25 @@ def new_subplot(n, index):
     """Создать n-й (с нуля) подграфик из раскладки для n графиков."""
     rows, cols = subplot_layout(n)
     return plt.subplot(rows, cols, index + 1)
+
+
+def axes_result(axes):
+    """Привести оси к формату matplotlib: Axes или ndarray.
+
+    Одна ось возвращается как Axes, несколько — как одномерный ndarray
+    без дублей, в порядке первого появления. Пустой результат — пустой
+    ndarray.
+    """
+    unique = []
+    for ax in axes:
+        if not any(ax is existing for existing in unique):
+            unique.append(ax)
+
+    if not unique:
+        return np.empty(0, dtype=object)
+    if len(unique) == 1:
+        return unique[0]
+    return np.asarray(unique, dtype=object)
 
 
 def visible_axes(axes=None):
