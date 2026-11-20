@@ -139,7 +139,20 @@ v.scatter_colored('x', 'y', colored_col='quality')
 
 ![Точечный график с раскраской](img/demo_scatter_colored.png)
 
-### 2.6. Гистограммы
+### 2.6. Коробчатые диаграммы
+
+```python
+v.plot_box('group', ['dR', 'dEpsilon', 'dTheta', 'dR1'])
+v.decorate(title=['dR', 'dEpsilon', 'dTheta', 'dR1'])
+```
+
+Значения колонки группировки откладываются по оси X, значения выбранных
+колонок — по оси Y. Если передан список колонок, для каждой создаётся
+отдельный подграфик.
+
+![Коробчатые диаграммы](img/demo_visualiser_box.png)
+
+### 2.7. Гистограммы
 
 ```python
 v.set_hist_style(bins=25, alpha=0.5)
@@ -153,7 +166,7 @@ v.decorate(legend=True)
 
 ![Гистограммы](img/demo_visualiser_hist_sharedX.png)
 
-### 2.7. Декорирование
+### 2.8. Декорирование
 
 ```python
 v.decorate(
