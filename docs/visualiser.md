@@ -218,6 +218,38 @@ def scatter_colored(self, x_cols, y_col, colored_col, ax=None, **kwargs):
 v.scatter_colored('x', 'y', colored_col='quality')
 ```
 
+### plot_box()
+
+Коробчатые диаграммы (boxplot) с группировкой по значениям колонки.
+
+Значения `col_group` откладываются по оси X, значения колонок из `cols_x`
+— по оси Y. Для каждого уникального значения `col_group` рисуется
+отдельная коробочка; строки с пропусками в `col_group` не входят в группы.
+
+Если `cols_x` — список, для каждой колонки создаётся отдельный подграфик
+в текущей фигуре. Одна колонка возвращает одну ось. Подписи групп
+поворачиваются на 45°, чтобы длинные значения не перекрывались.
+
+```python
+def plot_box(self, col_group, cols_x, ax=None, **kwargs):
+    """
+    Args:
+        col_group (str): колонка группировки; её значения идут по X
+        cols_x (str | List[str]): колонка(и) со значениями для коробочек
+            (ось Y)
+        ax (Axes | sequence[Axes], optional): готовые оси; для нескольких
+            колонок нужно передать не меньше осей, чем колонок
+        **kwargs: параметры Axes.boxplot (notch, showfliers,
+            patch_artist, widths и др.)
+    """
+```
+
+```python
+v.plot_box('group', 'dR')
+v.plot_box('group', ['dR', 'dEpsilon', 'dTheta', 'dR1'])
+v.decorate(title=['dR', 'dEpsilon', 'dTheta', 'dR1'])
+```
+
 ### decorate()
 
 Оформление графика: подписи, заголовки, легенда, сетка, сохранение в файл.

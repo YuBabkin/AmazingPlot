@@ -767,6 +767,83 @@ class VisualiserBigData:
         self._synchronize_axes_scales(axes)
         return axes_result(result_axes)
 
+    def plot_box(self, col_group, cols_x, ax=None, **kwargs) -> AxesResult:
+        """
+        Построить коробчатые диаграммы с группировкой по значениям колонки.
+
+        Значения col_group откладываются по оси X, значения колонок из
+        cols_x — по оси Y. Для каждого уникального значения col_group
+        рисуется отдельная коробочка. Если cols_x — список, для каждой
+        колонки создаётся отдельный подграфик в текущей фигуре.
+
+        Args:
+            col_group (str): колонка группировки; её значения идут по X.
+            cols_x (str | List[str]): колонка(и) со значениями для
+                коробочек (ось Y).
+            ax (Axes | sequence[Axes], optional): готовые оси. Для
+                нескольких колонок нужно передать не меньше осей, чем
+                колонок; одна ось допустима только для одной колонки.
+            **kwargs: параметры Axes.boxplot (notch, showfliers,
+                patch_artist, widths и др.).
+
+        Returns:
+            Axes | numpy.ndarray: одна ось или массив осей — как у
+            plt.subplots.
+
+        Raises:
+            KeyError: если хотя бы одна колонка отсутствует в данных.
+            ValueError: если для нескольких колонок передана одна ось.
+        """
+        if not isinstance(cols_x, list):
+            cols_x = [cols_x]
+        validate_columns(self.data, col_group, *cols_x)
+
+        axes = _normalize_axes(ax)
+        if axes is not None and len(axes) == 1 and len(cols_x) > 1:
+            raise ValueError(
+                'Для нескольких колонок передайте несколько осей '
+                'или не передавайте ax'
+            )
+
+        groups = self.data[col_group].dropna().unique()
+        labels = [str(group) for group in groups]
+        grouped = self.data[self.data[col_group].notna()]
+        group_frames = [grouped[grouped[col_group] == group]
+                        for group in groups]
+
+        self.shared_ax = 'X'
+        self.names_col_x = [col_group]
+        self.names_col_y = cols_x
+
+        result_axes = []
+        for i, col in enumerate(cols_x):
+            if axes is None:
+                target = new_subplot(len(cols_x), i)
+            else:
+                target = _axis_for(axes, i)
+            result_axes.append(target)
+
+            values = []
+            for frame in group_frames:
+                data = frame[col].to_numpy(dtype=float)
+                values.append(data[np.isfinite(data)])
+
+            if values:
+                box_kwargs = {'orientation': 'vertical',
+                              'tick_labels': labels}
+                box_kwargs.update(kwargs)
+                target.boxplot(values, **box_kwargs)
+                plt.setp(target.get_xticklabels(), rotation=45,
+                         ha='right', rotation_mode='anchor')
+            else:
+                target.set_xticks([])
+
+        if not result_axes:
+            return axes_result(result_axes)
+
+        self._synchronize_axes_scales(axes)
+        return axes_result(result_axes)
+
     def decorate(self, x_labels: list = None, y_labels: list = None,
                  legend: bool = False,
                  title: Union[str, List[str]] = '',

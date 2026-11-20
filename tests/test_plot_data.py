@@ -250,6 +250,93 @@ def test_scatter_colored_empty_x_cols_is_noop(data):
     assert len(plt.gcf().axes) == 0
 
 
+def test_plot_box_draws_boxes_per_group():
+    """Каждая группа — отдельная коробочка, значения идут по Y."""
+    df = pd.DataFrame({
+        'g': ['b', 'b', 'b', 'a', 'a', 'a'],
+        'v': [10.0, 11.0, 12.0, 1.0, 2.0, 3.0],
+    })
+
+    ax = VisualiserBigData(df).plot_box('g', 'v', patch_artist=True)
+
+    assert isinstance(ax, Axes)
+    assert [label.get_text() for label in ax.get_xticklabels()] == ['b', 'a']
+    assert len(ax.patches) == 2
+    first, second = ax.patches
+    assert first.get_path().vertices[:, 1].min() == pytest.approx(10.5)
+    assert first.get_path().vertices[:, 1].max() == pytest.approx(11.5)
+    assert second.get_path().vertices[:, 1].min() == pytest.approx(1.5)
+    assert second.get_path().vertices[:, 1].max() == pytest.approx(2.5)
+
+
+def test_plot_box_multiple_columns_creates_subplots(data):
+    """Список колонок — отдельный подграфик на каждую в одной фигуре."""
+    axes = VisualiserBigData(data).plot_box('g', ['a', 'b'])
+
+    assert isinstance(axes, np.ndarray)
+    assert len(axes) == 2
+    assert len(plt.gcf().axes) == 2
+    for ax in axes:
+        assert [label.get_text() for label in ax.get_xticklabels()] == [
+            'g1', 'g2'
+        ]
+
+
+def test_plot_box_sets_axis_names_for_decorate(data):
+    """plot_box() обновляет подписи осей для decorate()."""
+    v = VisualiserBigData(data)
+    v.plot_box('g', ['a', 'b'])
+    v.decorate(show=False)
+
+    axes = plt.gcf().axes
+    assert [ax.get_xlabel() for ax in axes] == ['g', 'g']
+    assert [ax.get_ylabel() for ax in axes] == ['a', 'b']
+
+
+def test_plot_box_skips_missing_groups():
+    """Строки с NaN в колонке группировки не образуют коробочку."""
+    df = pd.DataFrame({
+        'g': ['b', np.nan, 'a', 'b', 'a'],
+        'v': [1.0, 99.0, 2.0, 3.0, 4.0],
+    })
+
+    ax = VisualiserBigData(df).plot_box('g', 'v', patch_artist=True)
+
+    assert [label.get_text() for label in ax.get_xticklabels()] == ['b', 'a']
+    assert ax.patches[0].get_path().vertices[:, 1].max() == pytest.approx(2.5)
+
+
+def test_plot_box_missing_column_raises(data):
+    """Отсутствующая колонка — понятный KeyError."""
+    with pytest.raises(KeyError, match='отсутствуют'):
+        VisualiserBigData(data).plot_box('g', 'nope')
+
+
+def test_plot_box_empty_cols_is_noop(data):
+    """Пустой список колонок не создаёт осей."""
+    axes = VisualiserBigData(data).plot_box('g', [])
+
+    assert len(axes) == 0
+    assert len(plt.gcf().axes) == 0
+
+
+def test_plot_box_uses_provided_axes(data):
+    """Переданные оси используются и возвращаются."""
+    _, axes = plt.subplots(1, 2)
+
+    result = VisualiserBigData(data).plot_box('g', ['a', 'b'], ax=axes)
+
+    assert list(result) == list(axes)
+
+
+def test_plot_box_one_axis_for_multiple_columns_raises(data):
+    """Одна ось на несколько колонок — понятная ошибка."""
+    _, ax = plt.subplots()
+
+    with pytest.raises(ValueError, match='несколько осей'):
+        VisualiserBigData(data).plot_box('g', ['a', 'b'], ax=ax)
+
+
 def test_decorate_saves_file(data, tmp_path):
     """decorate(file_name=...) сохраняет непустой файл."""
     out = tmp_path / 'hist.png'

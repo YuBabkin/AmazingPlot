@@ -156,6 +156,23 @@ def demo_visualiser_colored():
     print(f'  ✓ {IMG_DIR}/demo_scatter_colored.png')
 
 
+def demo_visualiser_box():
+    """VisualiserBigData.plot_box — коробчатые диаграммы по группам."""
+    set_style('mars')
+    plt.figure(figsize=(10, 8))
+
+    v = VisualiserBigData(data)
+    v.plot_box('group', ['dR', 'dEpsilon', 'dTheta', 'dR1'])
+    v.decorate(
+        title=['dR', 'dEpsilon', 'dTheta', 'dR1'],
+        show=False,
+        file_name=f'{IMG_DIR}/demo_visualiser_box.png',
+        close=True,
+    )
+
+    print(f'  ✓ {IMG_DIR}/demo_visualiser_box.png')
+
+
 def demo_visualiser_hist():
     """VisualiserBigData.hist — гистограммы распределений."""
     set_style('aqua')
@@ -342,6 +359,7 @@ if __name__ == '__main__':
     demo_visualiser_by_group()
     demo_visualiser_hist()
     demo_visualiser_colored()
+    demo_visualiser_box()
     demo_visualiser_plothist()
     demo_standalone()
     demo_standalone_multiplot()
