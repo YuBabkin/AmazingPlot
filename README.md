@@ -20,25 +20,22 @@ pip install -e /путь/до/amazing_plot
 ## Быстрый старт
 
 ```python
-import pandas as pd
 from amazing_plot import *
 
 # 1. Сгенерировать данные для примеров
 # python3 -m example.generate_data
 
-data = pd.read_csv('data/example_data.csv', sep=';')
-
-# 2. Выбрать тему
+# 2. Прочитать CSV и выбрать тему
+v = VisualiserBigData.read_csv('data/example_data.csv')
 set_style('aqua')
 
 # 3. Визуализировать
-v = VisualiserBigData(data)
 v.set_style(markersize=4, alpha=0.5)
 
 v.plot(
     ['r', 'epsilon', 'theta'],
     ['dR', 'dEpsilon'],
-    split_ax='Y',
+    shared_ax='Y',
 )
 v.decorate(legend=True, show=True)
 ```
@@ -65,6 +62,21 @@ set_style('dark_space')    # темная тема
 set_style('vacuum')        # чистый лист
 ```
 
+Цикл цветов линий задаётся отдельно через `set_cycle()` — именем готовой
+палитры (`blue`, `neon`, `aqua`, `red`, `gray`), списком цветов, списком
+словарей стилей или готовым `cycler.Cycler`:
+
+```python
+from amazing_plot import set_cycle
+
+set_cycle('neon')
+set_cycle(['black', 'gray', 'red'])
+set_cycle([
+    {'color': 'red',  'marker': '+', 'linestyle': '-'},
+    {'color': 'blue', 'marker': 'o', 'linestyle': '--'},
+])
+```
+
 ![white](img/theme_white.png)
 ![aqua](img/theme_aqua.png)
 ![mars](img/theme_mars.png)
@@ -82,7 +94,7 @@ set_style('vacuum')        # чистый лист
 
 ```python
 v = VisualiserBigData(data)
-v.plot('x_col', ['y1', 'y2'], split_ax='Y')
+v.plot('x_col', ['y1', 'y2'], shared_ax='Y')
 v.decorate(title='Заголовок')
 ```
 
@@ -91,11 +103,11 @@ v.decorate(title='Заголовок')
 ### 2.2. Множественные подграфики
 
 ```python
-v.plot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], split_ax='Y')
+v.plot(['x1', 'x2'], ['y1', 'y2'], labels=['A', 'B'], shared_ax='Y')
 v.decorate(legend=True)
 ```
 
-Параметр `split_ax` определяет, по какой оси группировать подграфики: `'X'` или `'Y'`.
+Параметр `shared_ax` определяет, по какой оси группировать подграфики: `'X'` или `'Y'`.
 
 ![Множественные подграфики](img/demo_visualiser_multiplot.png)
 
@@ -117,7 +129,7 @@ v.plot_by_group('x', 'y', gr_col='group',
                 colors=['red', 'green', 'blue'])
 ```
 
-![Дискретная раскраска](img/demo_discrete_colored.png)
+![Дискретная раскраска](img/demo_visualiser_by_group.png)
 
 ### 2.5. Точечный график с раскраской
 
@@ -130,16 +142,16 @@ v.scatter_colored('x', 'y', colored_col='quality')
 ### 2.6. Гистограммы
 
 ```python
-v.set_hist(bins=25, alpha=0.5)
-v.hist(['x', 'y', 'z'], split_ax='Y')   # все распределения на одной оси
-v.hist(['x', 'y', 'z'])                 # подграфик на каждую колонку
+v.set_hist_style(bins=25, alpha=0.5)
+v.hist(['x', 'y', 'z'], shared_ax='X')  # все распределения на одной оси
+v.hist(['x', 'y', 'z'], shared_ax='Y')  # подграфик на каждую колонку
 v.decorate(legend=True)
 ```
 
 Настройки (`bins`, `density`, `histtype`, `cumulative`, `log`, `stacked`,
-`alpha`) хранятся в классе и задаются через `set_hist()`.
+`alpha`) хранятся в классе и задаются через `set_hist_style()`.
 
-![Гистограммы](img/demo_visualiser_hist.png)
+![Гистограммы](img/demo_visualiser_hist_sharedX.png)
 
 ### 2.7. Декорирование
 
@@ -254,14 +266,14 @@ patcher.restore()
 python3 -m example.generate_data
 ```
 
-Создаёт `data/example_data.csv` (200 строк, 12 колонок) со структурой, полностью покрывающей все возможности визуализации: числовые ряды, категории, непрерывные признаки, временные метки.
+Создаёт `data/example_data.csv` (500 строк, 16 колонок) со структурой, полностью покрывающей все возможности визуализации: числовые ряды, категории, непрерывные признаки, временные метки.
 
 ---
 
 ## 6. Демонстрационные примеры
 
 ```bash
-python3 -m example.example
+python3 -m example.demo
 ```
 
 Собирает 20 изображений в `img/demo_*.png`, демонстрирующих все функции пакета.
@@ -270,7 +282,7 @@ python3 -m example.example
 
 ## Зависимости
 
-- Python ≥ 3.10
+- Python ≥ 3.13
 - matplotlib
 - numpy
 - pandas

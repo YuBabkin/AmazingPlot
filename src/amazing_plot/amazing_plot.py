@@ -6,6 +6,7 @@
 """
 
 import matplotlib.pyplot as plt
+import numpy as np
 from contextlib import contextmanager
 
 GLOW_LAYER_1_ALPHA = 0.10
@@ -49,57 +50,68 @@ class AmazingPatcher:
         plt.scatter = self.original_scatter
 
 
-def pplot(*args, **kwargs):
+def pplot(*args, ax=None, **kwargs):
     """Тот же plot(), с теми же интерфейсам, но с эффектом неонового свечения.
 
     Косяки:
         * не использовать аргумент "ms"!!!
     """
-    ax = plt.gca()
-    line, = ax.plot(*args, **kwargs)
-
-    color = line.get_color()
-    linestyle = line.get_linestyle()
-    linewidth = line.get_linewidth()
-    marker = line.get_marker()
-    markersize = line.get_markersize()
+    target = plt.gca() if ax is None else ax
+    lines = target.plot(*args, **kwargs)
+    if not isinstance(lines, list):
+        lines = [lines]
 
     safe_kwargs = {k: v for k, v in kwargs.items() if k != 'label'}
 
-    kwargs1 = dict(safe_kwargs)
-    kwargs2 = dict(safe_kwargs)
+    for line in lines:
+        color = line.get_color()
+        linestyle = line.get_linestyle()
+        linewidth = line.get_linewidth()
+        marker = line.get_marker()
+        markersize = line.get_markersize()
+        xdata, ydata = line.get_data()
 
-    kwargs1['linestyle'] = linestyle
-    kwargs1['linewidth'] = linewidth + GLOW_LAYER_1_WIDTH_MULTIPLIER
-    kwargs1['color'] = color
-    kwargs1['alpha'] = GLOW_LAYER_1_ALPHA
-    kwargs1['marker'] = marker
-    kwargs1['markersize'] = markersize + 1.2 * GLOW_LAYER_1_WIDTH_MULTIPLIER
+        kwargs1 = dict(safe_kwargs)
+        kwargs2 = dict(safe_kwargs)
 
-    kwargs2['linestyle'] = linestyle
-    kwargs2['linewidth'] = linewidth + GLOW_LAYER_2_WIDTH_MULTIPLIER
-    kwargs2['color'] = color
-    kwargs2['alpha'] = GLOW_LAYER_2_ALPHA
-    kwargs2['marker'] = marker
-    kwargs2['markersize'] = markersize + 1.2 * GLOW_LAYER_2_WIDTH_MULTIPLIER
+        kwargs1.update(
+            linestyle=linestyle,
+            linewidth=linewidth + GLOW_LAYER_1_WIDTH_MULTIPLIER,
+            color=color,
+            alpha=GLOW_LAYER_1_ALPHA,
+            marker=marker,
+            markersize=markersize + 1.2 * GLOW_LAYER_1_WIDTH_MULTIPLIER,
+        )
+        kwargs2.update(
+            linestyle=linestyle,
+            linewidth=linewidth + GLOW_LAYER_2_WIDTH_MULTIPLIER,
+            color=color,
+            alpha=GLOW_LAYER_2_ALPHA,
+            marker=marker,
+            markersize=markersize + 1.2 * GLOW_LAYER_2_WIDTH_MULTIPLIER,
+        )
 
-    ax.plot(*args, **kwargs1)
-    ax.plot(*args, **kwargs2)
+        target.plot(xdata, ydata, **kwargs1)
+        target.plot(xdata, ydata, **kwargs2)
 
-    return line
+    return lines[0] if len(lines) == 1 else lines
 
 
-def pscatter(x, y, **kwargs):
-    ax = plt.gca()
-    scatter = ax.scatter(x, y, **kwargs)
+def pscatter(x, y, ax=None, **kwargs):
+    target = plt.gca() if ax is None else ax
+    scatter = target.scatter(x, y, **kwargs)
 
     color = scatter.get_facecolor()[0]
-    size = kwargs.get('s', 20)
+    size = kwargs.get('s')
+    if size is None:
+        size = 20
+    if isinstance(size, (list, tuple)):
+        size = np.asarray(size)
 
-    ax.scatter(x, y,
-               s=size + GLOW_LAYER_1_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
-               color=color, alpha=GLOW_LAYER_1_ALPHA)
-    ax.scatter(x, y,
-               s=size + GLOW_LAYER_2_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
-               color=color, alpha=GLOW_LAYER_2_ALPHA)
+    target.scatter(x, y,
+                   s=size + GLOW_LAYER_1_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
+                   color=color, alpha=GLOW_LAYER_1_ALPHA)
+    target.scatter(x, y,
+                   s=size + GLOW_LAYER_2_WIDTH_MULTIPLIER ** GLOW_SIZE_EXPONENT,
+                   color=color, alpha=GLOW_LAYER_2_ALPHA)
     return scatter
