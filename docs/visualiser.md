@@ -122,7 +122,7 @@ def plot_by_group(self, x_col, y_col, gr_col, ax=None, **kwargs):
 
 ```python
 def hist(self, cols, shared_ax=None, labels=None, ax=None,
-         same_scale=False, show_norm=False, **kwargs):
+         same_scale=False, show_norm=False, q=1.0, **kwargs):
     """
     Args:
         cols (str | List[str]): колонка(и) для построения гистограмм
@@ -132,6 +132,9 @@ def hist(self, cols, shared_ax=None, labels=None, ax=None,
         ax (Axes | sequence[Axes], optional): готовые оси
         same_scale (bool): одинаковые пределы X/Y на всех гистограммах
         show_norm (bool): рисовать кривую нормального закона
+        q (float): доля данных, остающаяся в центре (0 < q <= 1);
+            перед построением отбрасываются значения ниже Q((1−q)/2)
+            и выше Q((1+q)/2). По умолчанию 1 — без фильтрации
         **kwargs: параметры plt.hist (bins, density, histtype и др.)
     """
 ```
@@ -139,6 +142,7 @@ def hist(self, cols, shared_ax=None, labels=None, ax=None,
 ```python
 v.hist(['y1', 'y2'], shared_ax='X')  # сравнение распределений
 v.hist(['y1', 'y2'], shared_ax='Y')  # отдельный подграфик на колонку
+v.hist(['y1'], q=0.99)               # без крайних 0.5% с каждого края
 ```
 
 ### set_hist_style()

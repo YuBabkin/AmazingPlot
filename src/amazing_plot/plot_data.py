@@ -102,6 +102,30 @@ def _normalize_labels(labels, default, expected):
     return labels
 
 
+def _quantile_clip(values, q):
+    """Оставить центральные q данных, отбросив хвосты.
+
+    Границы: Q((1 - q) / 2) и Q((1 + q) / 2). При q = 1 значения
+    возвращаются без изменений.
+
+    Args:
+        values (array-like): значения выборки.
+        q (float): доля данных, остающаяся в центре (0 < q <= 1).
+
+    Returns:
+        array-like: значения внутри квантильных границ; неконечные
+        значения исключаются при q < 1.
+    """
+    if q >= 1:
+        return values
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size:
+        lo, hi = np.quantile(values, [(1 - q) / 2, (1 + q) / 2])
+        values = values[(values >= lo) & (values <= hi)]
+    return values
+
+
 class VisualiserBigData:
     """Умная отрисовка данных из DataFrame или CSV-файла."""
 
@@ -396,7 +420,7 @@ class VisualiserBigData:
         return axes_result(result_axes)
 
     def hist(self, cols, shared_ax=None, labels=None, ax=None,
-             same_scale=False, show_norm=False, **kwargs) -> AxesResult:
+             same_scale=False, show_norm=False, q=1.0, **kwargs) -> AxesResult:
         """
         Построить гистограммы распределения значений колонок.
 
@@ -418,12 +442,22 @@ class VisualiserBigData:
             show_norm (bool): если True, поверх каждой гистограммы рисуется
                 кривая нормального закона с заливкой ±1σ/±2σ и подписью
                 параметров (среднее и СКО). По умолчанию False.
+            q (float): доля данных, остающаяся в центре распределения
+                (0 < q <= 1). Перед построением отбрасываются значения
+                ниже Q((1 - q) / 2) и выше Q((1 + q) / 2); для каждой
+                колонки границы считаются отдельно. По умолчанию 1 —
+                фильтрация не выполняется.
             **kwargs: параметры plt.hist (bins, density, histtype и др.).
 
         Returns:
             Axes | numpy.ndarray: одна ось или массив осей — как у
             plt.subplots.
         """
+        if not 0 < q <= 1:
+            raise ValueError(
+                f'q должен быть в диапазоне (0, 1], получено: {q}'
+            )
+
         hist_kwargs = self.hist_params | kwargs
         axes = _normalize_axes(ax)
         result_axes = []
@@ -461,8 +495,9 @@ class VisualiserBigData:
             else:
                 target = _axis_for(axes, 0 if self.shared_ax == 'X' else i)
 
+            values = _quantile_clip(self.data[col], q)
             result_axes.append(target)
-            result = target.hist(self.data[col], label=label, **hist_kwargs)
+            result = target.hist(values, label=label, **hist_kwargs)
             if isinstance(result, tuple):
                 _, bin_edges, patches = result
                 edges = np.asarray(bin_edges, dtype=float)
@@ -477,9 +512,6 @@ class VisualiserBigData:
             if (hist_kwargs.get('cumulative') or hist_kwargs.get('log')
                     or hist_kwargs.get('stacked')):
                 continue
-
-            values = np.asarray(self.data[col], dtype=float)
-            values = values[np.isfinite(values)]
 
             params = _normal_params(values)
             if params is None:

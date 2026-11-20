@@ -124,6 +124,69 @@ def test_hist_uses_hist_style(data):
     assert len(plt.gca().patches) == 7
 
 
+def test_hist_quantile_default_keeps_all(data):
+    """q по умолчанию (1) не отбрасывает данные."""
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20,
+                                 show_norm=False)
+    total = sum(patch.get_height() for patch in plt.gca().patches)
+    assert total == pytest.approx(len(data['a']))
+
+
+def test_hist_quantile_trims_both_tails(data):
+    """q=0.8: остаются центральные 80% данных."""
+    values = data['a'].to_numpy(dtype=float)
+    lo, hi = np.quantile(values, [0.1, 0.9])
+    clipped = values[(values >= lo) & (values <= hi)]
+
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=50, q=0.8,
+                                 show_norm=False)
+
+    ax = plt.gca()
+    total = sum(patch.get_height() for patch in ax.patches)
+    assert total == pytest.approx(0.8 * len(values), abs=1)
+    left = min(patch.get_x() for patch in ax.patches)
+    right = max(patch.get_x() + patch.get_width() for patch in ax.patches)
+    assert left == pytest.approx(clipped.min())
+    assert right == pytest.approx(clipped.max())
+
+
+def test_hist_quantile_per_column(data):
+    """Для каждой колонки квантильные границы считаются отдельно."""
+    VisualiserBigData(data).hist(['a', 'b'], shared_ax='Y', bins=30,
+                                 q=0.8, show_norm=False)
+
+    for ax, col in zip(plt.gcf().axes, ['a', 'b']):
+        values = data[col].to_numpy(dtype=float)
+        lo, hi = np.quantile(values, [0.1, 0.9])
+        clipped = values[(values >= lo) & (values <= hi)]
+        left = min(patch.get_x() for patch in ax.patches)
+        right = max(patch.get_x() + patch.get_width() for patch in ax.patches)
+        assert left == pytest.approx(clipped.min())
+        assert right == pytest.approx(clipped.max())
+
+
+def test_hist_quantile_show_norm_uses_clipped_values(data):
+    """Параметры нормального закона считаются по отфильтрованным данным."""
+    values = data['a'].to_numpy(dtype=float)
+    lo, hi = np.quantile(values, [0.1, 0.9])
+    clipped = values[(values >= lo) & (values <= hi)]
+
+    VisualiserBigData(data).hist(['a'], shared_ax='X', bins=20, q=0.8,
+                                 show_norm=True)
+
+    text = plt.gca().texts[0].get_text()
+    assert f'$N$ = {len(clipped)}' in text
+    assert f'{clipped.mean():.3f}' in text
+    assert f'{clipped.std(ddof=1):.3f}' in text
+
+
+@pytest.mark.parametrize('q', [0, -0.1, 1.1])
+def test_hist_quantile_invalid(data, q):
+    """q вне диапазона (0, 1] — ошибка."""
+    with pytest.raises(ValueError):
+        VisualiserBigData(data).hist(['a'], q=q)
+
+
 def test_plot_x_mode_single_x_labels_by_y(data):
     """shared_ax='X', одна X: подписи берутся из колонок Y."""
     VisualiserBigData(data).plot(['a'], ['b', 'c'], shared_ax='X')
